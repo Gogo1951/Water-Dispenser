@@ -55,12 +55,11 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 ### Mini-map Button
 
-| Action     | What Happens             |
-| ---------- | ------------------------ |
-| Hover      | Opens the mini-map menu  |
-| Left-Click | Turns Dispense on or off |
+| Action              | What Happens            |
+| ------------------- | ----------------------- |
+| Hover or Left-Click | Opens the mini-map menu |
 
-The menu shows whether Dispense is on, lists what you have left to give, and holds the switches for the macro and tooltips.
+The menu turns Dispense on or off, lists what you have left to give, and holds the switches for the macro and tooltips.
 
 ### Good to Know
 
@@ -68,12 +67,13 @@ The menu shows whether Dispense is on, lists what you have left to give, and hol
 * **Guild and Instance Rules** // Keep an item for guildies only, or hand it out only in dungeons and raids.
 * **Fair Shares** // Cap how many of an item any one player gets from you in a session.
 * **Tidy Bags** // Loose conjured stacks get merged back together after each trade.
+* **Lockboxes for Rogues** // Trade a rogue and a locked lockbox from your bags is offered up for them to pick, without it ever leaving your bags.
 
 ## Testing & Localization Status
 
 🔴 World of Warcraft // 12.1.0
 
-🔴 Mists of Pandaria Classic // 5.5.4
+🟢 Mists of Pandaria Classic // 5.5.4
 
 🟢 Burning Crusade Anniversary // 2.5.6
 
