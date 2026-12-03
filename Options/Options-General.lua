@@ -3,22 +3,18 @@ local _, ns = ...
 local L = ns.L
 local GetColor = ns.GetColor
 
-local Header = ns.OptionsHeader
-local Desc = ns.OptionsDesc
-local Spacer = ns.OptionsSpacer
-local GetDB = ns.OptionsGetDB
-local SetDB = ns.OptionsSetDB
+local Kit = ns.OptionsKit
+local Header, Desc, Spacer = Kit.Header, Kit.Desc, Kit.Spacer
 
 --------------------------------------------------------------------------------
 -- General Settings Table
 --------------------------------------------------------------------------------
 
 function ns.BuildGeneralOptions()
-	local options = {
+	return {
 		type = "group",
 		name = L["ADDON_TITLE"],
 		args = {
-			-- Brief Description
 			descIntro = Desc(L["OPTIONS_DESCRIPTION"], 1),
 			space0 = Spacer(2),
 			showWelcome = {
@@ -27,8 +23,8 @@ function ns.BuildGeneralOptions()
 				name = L["OPTIONS_WELCOME_MESSAGE"],
 				desc = L["OPTIONS_WELCOME_MESSAGE_DESC"],
 				order = 4,
-				get = GetDB,
-				set = SetDB,
+				get = Kit.Get("profile", "showWelcome"),
+				set = Kit.Set("profile", "showWelcome"),
 			},
 			MinimapButton = {
 				type = "toggle",
@@ -46,11 +42,11 @@ function ns.BuildGeneralOptions()
 					ns.RefreshSettings()
 				end,
 			},
-			-- Features
 			spaceFeatures0 = Spacer(10),
 			headerFeatures = Header(L["OPTIONS_FEATURES_HEADER"], 11),
 			spaceFeatures1 = Spacer(12),
-			-- /Commands
+			-- Built from ns.FEATURES, the same list as the mini-map menu, in its order.
+			features = Kit.FeatureSwitches(13),
 			spaceCommands0 = Spacer(20),
 			headerCommands = Header(L["OPTIONS_COMMANDS_HEADER"], 21),
 			spaceCommands1 = Spacer(22),
@@ -60,7 +56,4 @@ function ns.BuildGeneralOptions()
 			),
 		},
 	}
-	-- Built from ns.FEATURES, the same list as the mini-map menu, in its order.
-	ns.OptionsFeatureSwitches(options.args, 13)
-	return options
 end

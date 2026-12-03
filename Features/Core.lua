@@ -6,24 +6,18 @@ local L = ns.L
 -- State
 --------------------------------------------------------------------------------
 
--- Shared runtime state, read and written across modules.
 ns.State = {
 	Trade = {
 		Active = false,
 		Class = nil,
-		-- The partner's class as the client names it, gendered for them, for display.
+		-- Display name, gendered for the partner.
 		ClassName = nil,
 		Level = nil,
 		Party = false,
-		-- Whether the partner shares the player's guild, for items gated to guildies.
 		Guild = false,
 		-- Captured at TRADE_SHOW: UnitName("NPC") is gone by the time the trade closes.
 		Partner = nil,
-		--[[
-			Feed the trade panel's status line. Note is a trade-wide reason (auto-fill
-			off, the window just cleared); HoldReasons and ShortNotes are the last fill
-			pass's per-item hold-backs, keyed by config key; Status is the line shown.
-		]]
+		-- The status line's inputs: Note is trade-wide, HoldReasons and ShortNotes the last pass's per-item notes.
 		Note = nil,
 		HoldReasons = {},
 		ShortNotes = {},
@@ -98,7 +92,7 @@ function ns.UnregisterEvent(event, handler)
 end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
-	-- Diagnostics tap, gated on the boolean first so the dispatcher costs nothing while logging is off.
+	-- The boolean first, so the tap costs nothing while logging is off.
 	if ns.diagnostics and ns.diagnostics.logging then
 		ns:LogEvent(event, ...)
 	end
@@ -182,14 +176,12 @@ local function PruneOtherClientCharacters()
 	end
 end
 
--- Creates the AceDB database and wires the refresh that follows a profile switch.
 local function SetupDatabase()
 	ns.db = LibStub("AceDB-3.0"):New(ns.SAVED_VARIABLES_NAME, ns.DATABASE_DEFAULTS, true)
 	PruneOtherClientCharacters()
 
 	ns.RefreshCollectionMeta()
 
-	-- Re-applies everything the profile drives on any profile switch, copy or reset.
 	for _, msg in ipairs({ "OnProfileChanged", "OnProfileReset", "OnProfileCopied" }) do
 		ns.db.RegisterCallback(ns, msg, "ApplyProfile")
 	end
@@ -197,17 +189,11 @@ end
 
 function ns:ApplyProfile()
 	ns.RefreshCollectionMeta()
-	if ns.RebuildDispensedItemsOptions then
-		ns.RebuildDispensedItemsOptions()
-	end
 	ns.RefreshGiveaways()
 	-- The conjure buttons are shown and hidden imperatively, so they would keep the old profile's switches mid-trade.
 	ns.RefreshConjureButtons()
 
-	--[[
-		The button's table moved with the profile, so re-point LibDBIcon at the new
-		one; without this it keeps writing to the old profile's table until a reload.
-	]]
+	-- LibDBIcon keeps writing to the old profile's minimap table until re-pointed.
 	ns:ApplyMinimapButton()
 
 	-- Every panel and the open menu read the profile; they would otherwise show the old profile's values.
@@ -218,7 +204,7 @@ local function PrintWelcome()
 	if not ns.db.profile.showWelcome then
 		return
 	end
-	ns.PrintMessage(format(L["CHAT_LOADED"], ns.Version))
+	ns:PrintMessage(format(L["CHAT_LOADED"], ns.Version))
 end
 
 -- PLAYER_LOGIN: saved variables are loaded and caches are warm enough for a first-pass scan.
@@ -247,11 +233,7 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	if ns.InitRestacker then
 		ns.InitRestacker()
 	end
-	--[[
-		Tooltip hooks last, and a frame later still. PLAYER_LOGIN means every add-on is
-		loaded; the extra tick lets their own login setup finish, so our secure hook
-		wraps the outermost layer they installed and our line is added after theirs.
-	]]
+	-- A frame later, so the hook wraps every other add-on's login hooks and our line lands after theirs.
 	if ns.SetupItemTooltips then
 		C_Timer.After(0, ns.SetupItemTooltips)
 	end

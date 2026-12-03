@@ -3,15 +3,13 @@ local _, ns = ...
 local L = ns.L
 local GetColor = ns.GetColor
 
-local Header = ns.OptionsHeader
-local Desc = ns.OptionsDesc
-local Spacer = ns.OptionsSpacer
+local Kit = ns.OptionsKit
+local Header, Desc, Spacer = Kit.Header, Kit.Desc, Kit.Spacer
 
 --------------------------------------------------------------------------------
 -- Feedback & Support Panel
 --------------------------------------------------------------------------------
 
--- The Level Up note, one paragraph per key, in page order.
 local PARAGRAPHS = {
 	"OPTIONS_LEVEL_UP_INTRO",
 	"OPTIONS_LEVEL_UP_WAYS",
@@ -57,8 +55,7 @@ function ns.BuildFeedbackSupportOptions()
 			args["spaceLink" .. index] = Spacer(order)
 			order = order + 1
 		end
-		args["linkLabel" .. index] =
-			ns.OptionsRowLabel(GetColor("TITLE") .. L[captionKey] .. "|r", order, LINK_LABEL_WIDTH)
+		args["linkLabel" .. index] = Kit.Label(GetColor("TITLE") .. L[captionKey] .. "|r", order, LINK_LABEL_WIDTH)
 		args["linkURL" .. index] = {
 			type = "input",
 			name = "",

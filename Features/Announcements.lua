@@ -3,20 +3,15 @@ local _, ns = ...
 local L = ns.L
 local GetColor = ns.GetColor
 
---[[
-	Water Dispenser never calls SendChatMessage: the player fires the "- Dispenser"
-	macro, so this file has no send path, only ns.PrintMessage.
-]]
+-- Never calls SendChatMessage: the player fires the macro, so there is no send path.
 
 --------------------------------------------------------------------------------
 -- Chat Output
 --------------------------------------------------------------------------------
 
 --[[
-	The add-on's one branded line: |cff[INFO]Name|r |cff[SEPARATOR]//|r
-	|cff[TEXT]Message|r, so prints and tooltip blocks can never brand the add-on
-	differently, and a locale body stays the body alone. Prints lead with the Full
-	Name; a block added to another tooltip leads with the Short Name.
+	The one branded line, so prints and tooltip blocks never brand the add-on differently.
+	Prints lead with the Full Name; tooltip blocks with the Short Name.
 ]]
 local function BrandedLine(name, message)
 	return GetColor("INFO")
@@ -39,7 +34,7 @@ function ns.BuildTooltipBrandedLine(message)
 	return BrandedLine(L["ADDON_SHORT_NAME"], message)
 end
 
--- The chat print's full line, title // message [detail]; the options panel's Example lines show exactly this.
+-- The options panel's Example lines show exactly this.
 function ns.BuildPrintLine(message, detail)
 	local line = ns.BuildBrandedLine(message)
 	if detail then
@@ -48,7 +43,7 @@ function ns.BuildPrintLine(message, detail)
 	return line
 end
 
-function ns.PrintMessage(message, detail)
+function ns:PrintMessage(message, detail)
 	print(ns.BuildPrintLine(message, detail))
 end
 
@@ -59,32 +54,24 @@ end
 -- Leading "- " sorts it to the top of the macro list; under 16 chars because WoW truncates longer names.
 local MACRO_NAME = "- Dispenser"
 
--- Drink icon, matching the add-on branding.
+-- Matches the add-on branding.
 local MACRO_ICON = "INV_Drink_18"
 
--- Blizzard's macro body limit; we truncate before it so updates never fail.
+-- Bodies are truncated to fit, so an update never fails.
 local MACRO_BODY_LIMIT = ns.CHAT_MESSAGE_MAX_LENGTH
 
--- Debounce window: coalesces bursts of BAG_UPDATE_DELAYED into one update.
 local UPDATE_DEBOUNCE = 0.25
 
 --------------------------------------------------------------------------------
 -- State
 --------------------------------------------------------------------------------
 
--- A macro update was deferred by combat; replayed on PLAYER_REGEN_ENABLED.
 local pendingCombatUpdate = false
 
--- Active debounce timer handle, if any.
 local updateTimer
 
--- Latches the "macro slots full" warning to once until a slot frees up.
 local macroFullWarned = false
 
---[[
-	Body last written to the macro. Bags settle far more often than the giveaway
-	list actually changes, so an unchanged body skips the write entirely.
-]]
 local lastMacroBody = nil
 
 --------------------------------------------------------------------------------
@@ -92,10 +79,8 @@ local lastMacroBody = nil
 --------------------------------------------------------------------------------
 
 --[[
-	The add-on's one group-channel resolver, shared with Features/Group-Spares.lua so
-	a chat body and an addon message can never disagree about where the player is.
-	Instance chat comes first: a battleground raid is an instance group, and RAID
-	there routes to a home raid the player is not in.
+	Shared with Features/Group-Spares.lua. Instance chat first: in a battleground raid,
+	RAID routes to a home raid the player isn't in.
 ]]
 function ns.GetGroupChatChannel()
 	if IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
@@ -110,7 +95,6 @@ function ns.GetGroupChatChannel()
 	return nil
 end
 
--- The macro body's leading channel slash; ungrouped falls through to /s.
 local CHANNEL_SLASH = {
 	INSTANCE_CHAT = "/i ",
 	RAID = "/raid ",
@@ -125,7 +109,6 @@ end
 -- Message Builder
 --------------------------------------------------------------------------------
 
--- One item's part of the announcement: its link, with the count unless the item's "Include quantity" is off.
 function ns.BuildAnnouncementPart(label, count, includeQuantity)
 	if includeQuantity then
 		return format(L["FORMAT_ITEM_COUNT"], label, count)
@@ -133,7 +116,6 @@ function ns.BuildAnnouncementPart(label, count, includeQuantity)
 	return label
 end
 
--- Decorated item parts (hyperlink + optional count) for the current snapshot, one per giveable item; nil if nothing to give.
 local function BuildAnnouncementParts()
 	if not ns.BuildAnnouncementSnapshot then
 		return nil
@@ -152,10 +134,7 @@ local function BuildAnnouncementParts()
 	return parts
 end
 
---[[
-	The sent format, "{rtN} Message // Short Name", is assembled here rather than per
-	locale: the marker leads and the Short Name trails on every client.
-]]
+-- Assembled here, not per locale: the marker leads and the Short Name trails on every client.
 local function AnnouncementPrefix()
 	return ns.TARGET_MARKER .. " "
 end
@@ -165,11 +144,8 @@ local function AnnouncementSuffix()
 end
 
 --[[
-	Splits the localized body template around its %s into the text before the item
-	list and the text after it. Kept as two pieces rather than one string.format so
-	the macro builder can lay the lead down once and truncate at part boundaries.
-	A template without %s degrades to lead-only, never an error. A sent body drops
-	its closing period, so a trailing ASCII or full-width period comes off the tail.
+	Two pieces, not one format, so the macro builder can lay the lead once and truncate
+	at part boundaries. A sent body drops its closing period, ASCII or full-width.
 ]]
 local function BodyTemplateParts()
 	local template = L["ANNOUNCEMENTS_BODY"]
@@ -181,11 +157,7 @@ local function BodyTemplateParts()
 	return head, tail
 end
 
---[[
-	Full announcement message (no channel slash, no truncation) for the live preview
-	and Diagnostics: marker, the template wrapped around the list joined with a
-	localized "and", then the Short Name. Nil if nothing to give.
-]]
+-- No channel slash, no truncation: for the live preview and Diagnostics.
 function ns.BuildAnnouncementMessage()
 	local parts = BuildAnnouncementParts()
 	if not parts then
@@ -199,23 +171,12 @@ end
 -- Macro Body
 --------------------------------------------------------------------------------
 
--- Byte reserve for the truncation suffix, so a trimmed body still fits the limit.
 local TRUNCATION_SUFFIX = " ..."
 
 --[[
-	Full macro body from item parts and a channel slash: the slash + announcement
-	message. When the full message fits the 255-byte SendChatMessage limit it is
-	sent as-is; otherwise it is rebuilt from the parts list -- lead laid down once,
-	whole item parts appended with ", " joiners while the running byte total stays
-	within the limit minus the " ..." and " // Short Name" reserves -- and closed
-	with " ..." and the Short Name, dropping the template's trailing text.
-	Truncation happens only at part boundaries: never
-	inside an item link (SendChatMessage rejects a broken link), and never via a
-	comma search, since item names can contain commas.
-
-	Builds a string and nothing else, so the Diagnostic Tools Message Length report
-	measures with it. Returns the body, how many parts it kept, and the byte length
-	of the untruncated message.
+	Truncates only at part boundaries: SendChatMessage rejects a broken item link, and
+	item names can contain commas. Pure, so the Message Length report measures with it.
+	Returns the body, the parts kept, and the untruncated length in bytes.
 ]]
 function ns.BuildAnnouncementMacroBody(parts, channelSlash)
 	local head, tail = BodyTemplateParts()
@@ -243,7 +204,7 @@ end
 local function BuildMacroBody()
 	local parts = BuildAnnouncementParts()
 	if not parts then
-		-- Empty inventory: silent body so firing the macro does nothing.
+		-- An empty body, so firing the macro does nothing.
 		return ""
 	end
 	return (ns.BuildAnnouncementMacroBody(parts, ChannelSlash()))
@@ -253,21 +214,15 @@ end
 -- Macro Slot Management
 --------------------------------------------------------------------------------
 
--- Returns the macro slot index (1-based) or 0 if the macro doesn't exist.
 local function GetAnnouncementMacroIndex()
 	return GetMacroIndexByName(MACRO_NAME) or 0
 end
 
--- True if the per-character "- Dispenser" macro currently exists.
 local function HasAnnouncementMacro()
 	return GetAnnouncementMacroIndex() ~= 0
 end
 
---[[
-	Reconciles the per-character macro to ns.db.profile.Announcements.Enabled:
-	create on first enable, edit on bag changes, delete when disabled. Chat output
-	only on delete and slots-full; creation and routine refreshes stay silent.
-]]
+-- Prints only on delete and slots-full; creating and refreshing stay silent.
 local function SyncMacroState()
 	if not ns.db or not ns.db.profile.Announcements then
 		return
@@ -291,7 +246,7 @@ local function SyncMacroState()
 				lastMacroBody = nil
 				if not macroFullWarned then
 					macroFullWarned = true
-					ns.PrintMessage(L["CHAT_MACRO_FULL"])
+					ns:PrintMessage(L["CHAT_MACRO_FULL"])
 				end
 				return
 			end
@@ -301,7 +256,7 @@ local function SyncMacroState()
 	elseif exists then
 		DeleteMacro(GetAnnouncementMacroIndex())
 		lastMacroBody = nil
-		ns.PrintMessage(L["CHAT_MACRO_DELETED"])
+		ns:PrintMessage(L["CHAT_MACRO_DELETED"])
 	end
 end
 
@@ -309,7 +264,6 @@ end
 -- Auto-Update Plumbing
 --------------------------------------------------------------------------------
 
--- Debounced sync; triggers inside the window collapse to a single SyncMacroState call.
 local function ScheduleUpdate()
 	if updateTimer then
 		return
@@ -324,15 +278,9 @@ local function ScheduleUpdate()
 	end)
 end
 
--- Public so the options panel can refresh the macro after a settings change.
 ns.RefreshAnnouncementMacro = ScheduleUpdate
 
---[[
-	The only place the macro switch is written. The Announcements panel, the front
-	page's Features switch and the mini-map menu's More Features row all route
-	through here, so each repaints the others. The macro is auto-managed: enabling
-	creates it, disabling deletes it.
-]]
+-- The only writer of the macro switch; every copy of it routes here, so each repaints the others.
 function ns.SetAnnouncementsEnabled(value)
 	local announcements = ns.db and ns.db.profile.Announcements
 	if not announcements then
@@ -347,7 +295,7 @@ end
 -- Diagnostics
 --------------------------------------------------------------------------------
 
--- The macro's bookkeeping, copied for the Diagnostic Tools Announcement Macro and Message Length reports. Builds nothing.
+-- For the Announcement Macro and Message Length reports. Builds nothing.
 function ns.GetAnnouncementState()
 	-- Ungrouped falls through to /s, so it is a candidate beside every channel's own slash.
 	local longest = "/s "
@@ -373,22 +321,20 @@ end
 --------------------------------------------------------------------------------
 
 function ns.InitAnnouncements()
-	-- Bag changes. BAG_UPDATE_DELAYED fires once after a batch settles.
 	ns.RegisterEvent("BAG_UPDATE_DELAYED", function()
 		ScheduleUpdate()
 	end)
 
-	-- Group state change: the channel slash prefix may need rewriting.
+	-- The channel slash may change.
 	ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
 		ScheduleUpdate()
 	end)
 
-	-- Initial sync once in the world, when item names are cached.
+	-- Item names are cached by now.
 	ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 		ScheduleUpdate()
 	end)
 
-	-- Combat-end retry for any update deferred during combat.
 	ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
 		if pendingCombatUpdate then
 			pendingCombatUpdate = false

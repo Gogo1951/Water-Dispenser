@@ -21,3 +21,9 @@
 - **Departs from:** OPTIONS PANEL → Example Lines, the line drawn in the color chat would show it.
 - **Instead:** the Announcements panel previews the live macro message in helper silver, with no Example label or chat-channel framing.
 - **Why:** the preview changes with the bags, and in white it reads as the panel's own copy rather than a sample of what the macro will say.
+
+### Conjured Food Label
+
+- **Departs from:** game names come from the client, never from `Locales/`.
+- **Instead:** the mage food entry is labelled "Conjured Food", a translated string.
+- **Why:** no game item names every food rank, and the rank-1 name, Conjured Muffin, reads as one rank only.

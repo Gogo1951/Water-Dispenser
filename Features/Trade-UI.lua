@@ -7,7 +7,6 @@ local GetColor = ns.GetColor
 -- Trade UI Frame
 --------------------------------------------------------------------------------
 
--- Plain UIPanelButton anchored beneath another region.
 local function MakeButton(parent, anchorTo, anchorPos, yOffset)
 	local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 	button:SetPoint("TOPLEFT", anchorTo, anchorPos or "BOTTOMLEFT", 0, yOffset or 0)
@@ -15,15 +14,10 @@ local function MakeButton(parent, anchorTo, anchorPos, yOffset)
 	return button
 end
 
---[[
-	A small panel beside the trade window holding Clear and Fill. It stays
-	parented to UIParent and only anchors to the trade frame (matching its strata
-	so it sits clickable beside it). The buttons are insecure, so the panel can be
-	shown and hidden freely with no combat restrictions.
-]]
+-- Parented to UIParent, only anchored to the trade frame, and insecure: it shows and hides freely in combat.
 local function CreateTradeUI()
 	local frame = CreateFrame("Frame", nil, UIParent)
-	frame:SetSize(180, 60)
+	frame:SetSize(176, 60)
 	frame:EnableMouse(false)
 	frame:Hide()
 
@@ -39,10 +33,9 @@ local function CreateTradeUI()
 		ns.FillTrade(true)
 	end)
 
-	-- What the window holds, or why the fill held back. Never printed to chat.
 	local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-	status:SetPoint("TOPLEFT", fillButton, "BOTTOMLEFT", 0, -6)
-	status:SetWidth(178)
+	status:SetPoint("TOPLEFT", fillButton, "BOTTOMLEFT", 0, -8)
+	status:SetWidth(176)
 	status:SetJustifyH("LEFT")
 	status:SetWordWrap(true)
 	frame.status = status
@@ -51,7 +44,7 @@ local function CreateTradeUI()
 	-- The status line sits under the conjure buttons while they show, else under Fill.
 	function frame:SetStatusAnchor(region)
 		status:ClearAllPoints()
-		status:SetPoint("TOPLEFT", region or fillButton, "BOTTOMLEFT", 0, -6)
+		status:SetPoint("TOPLEFT", region or fillButton, "BOTTOMLEFT", 0, -8)
 	end
 
 	function frame:SetStatus(text)

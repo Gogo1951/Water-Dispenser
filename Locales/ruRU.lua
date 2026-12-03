@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "Загрузка ID: %d"
+L["LOADING_ITEM"] = "Загрузка ID: %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -129,8 +129,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "Создает %s, самый низкий и
 L["MENU_ON"] = "Вкл."
 L["MENU_OFF"] = "Выкл."
 L["MENU_TOGGLE"] = "Переключить"
-L["MENU_CLICK_LEFT"] = "ЛКМ"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Shift + СКМ"
 L["MENU_OPTIONS"] = "Настройки Water Dispenser"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "Еще: %d"
@@ -174,9 +172,12 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "Открывает окно настроек
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "Раздача"
 L["OPTIONS_DISPENSE_MASTER"] = "Включить раздачу"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] =
 	"Автоматически заполняет окно обмена при его открытии на основе ваших настроек."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] =
+	"Кто что получает и как это попадает к ним в сумки."
 L["OPTIONS_DISPENSE_SOLO"] = "Включить для незнакомцев"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"Автоматически заполняет окно обмена при обмене с игроком не из вашей группы или рейда."
@@ -198,13 +199,16 @@ L["OPTIONS_CONJURE_BUTTONS"] = "Показывать кнопки сотворе
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"Добавляет под кнопкой Заполнить окно обмена кнопки, которые сотворяют воду, еду или камень здоровья, подходящие по уровню вашему партнеру по обмену. Созданное сразу попадает в открытый обмен."
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "Предлагать сейфы разбойникам"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'Кладет запертый сейф из ваших сумок в ячейку "Не будет передано", когда вы обмениваетесь с разбойником, чтобы он мог вскрыть его во время обмена. Сейф никогда не покидает ваших сумок.'
 L["OPTIONS_MISSING_STACK_WARNINGS"] =
-	"Включить предупреждения, когда запасы на исходе"
+	"Включить уведомления, когда запасы на исходе"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"Выводит заметку в чат, когда в сумках не хватает предмета, который вы настроили, чтобы выдать заданное количество."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "Пример: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "Пример"
 
 L["OPTIONS_COMBAT_HEADER"] = "Бой"
 L["OPTIONS_COMBAT_DESC"] =
@@ -234,6 +238,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "Сотворенная еда"
 
 L["TAB_DISPENSED_ITEMS"] = "Раздаваемые предметы"
 L["OPTIONS_ITEMS_DESC"] =

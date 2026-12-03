@@ -4,14 +4,7 @@ local _, ns = ...
 -- Database Defaults
 --------------------------------------------------------------------------------
 
---[[
-	AceDB-3.0 defaults. `profile` holds every user setting -- one "Default"
-	profile shared across characters unless a character opts into its own.
-	`global` is unused under this model. AceDB applies these itself, so there is
-	no hand-merge.
-]]
-
--- Positional helper that keeps the per-class default tables readable below. Every number is individual items, not stacks.
+-- Every number is individual items, not stacks.
 local function CountsFor(warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid)
 	return {
 		WARRIOR = warrior,
@@ -43,6 +36,8 @@ ns.DATABASE_DEFAULTS = {
 		HoldForMasterLoot = true,
 		-- Ships on; the buttons only ever show beside an open trade, for a class that knows a built-in collection's spell.
 		ConjureButtons = true,
+		-- Ships on: the lockbox only ever sits in the Will not be traded slot, so it never leaves the bags.
+		LockboxForRogues = true,
 		-- Both ship on, so hovering a groupmate shows what they have to give. Sharing rides the group's own add-on channel, never chat.
 		ShowInventoryTooltips = true,
 		ShowBagTooltips = true,

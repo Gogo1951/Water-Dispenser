@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "Wird geladen: ID %d"
+L["LOADING_ITEM"] = "Wird geladen: ID %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -126,8 +126,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "Erzeugt %s, den niedrigsten Rang, den du kenn
 L["MENU_ON"] = "An"
 L["MENU_OFF"] = "Aus"
 L["MENU_TOGGLE"] = "Umschalten"
-L["MENU_CLICK_LEFT"] = "Linksklick"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Umschalt + Mittelklick"
 L["MENU_OPTIONS"] = "Water Dispenser-Optionen"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "%d weitere"
@@ -171,9 +169,11 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "Öffnet das Optionsfenster dieses Add-ons."
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "Ausgabe"
 L["OPTIONS_DISPENSE_MASTER"] = "Ausgabe aktivieren"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] =
 	"Füllt das Handelsfenster automatisch nach deinen Einstellungen, sobald ein Handel geöffnet wird."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "Wer was bekommt und wie es in seinen Taschen landet."
 L["OPTIONS_DISPENSE_SOLO"] = "Für Fremde aktivieren"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"Füllt das Handelsfenster automatisch, wenn du mit jemandem handelst, der nicht in deiner Gruppe oder deinem Schlachtzug ist."
@@ -185,7 +185,7 @@ L["OPTIONS_DISPENSE_RAID_DESC"] =
 -- The label says what it does; the tooltip only covers why it is needed and when it stands down.
 L["OPTIONS_RESTACK"] = "Teilstapel nach einem Handel zusammenlegen"
 L["OPTIONS_RESTACK_DESC"] =
-	"Herbeigezaubertes Wasser und Essen landen bei jedem Zauber in einem neuen Taschenplatz und das Spiel legt sie nie wieder zusammen, also führt Water Dispenser sie einmal zusammen, direkt nachdem sich ein Handelsfenster geschlossen hat. Zu keinem anderen Zeitpunkt führt es sie zusammen, nicht im Kampf und nicht, während du etwas auf dem Mauszeiger hältst."
+	"Herbeigezaubertes Wasser und Essen landen bei jedem Zauber in einem neuen Taschenplatz, und das Spiel legt sie nie wieder zusammen, also führt Water Dispenser sie einmal zusammen, direkt nachdem sich ein Handelsfenster geschlossen hat. Zu keinem anderen Zeitpunkt führt es sie zusammen, nicht im Kampf und nicht, während du etwas auf dem Mauszeiger hältst."
 L["OPTIONS_HOLD_MASTER_LOOT"] = "Zurückhalten, solange du Plündermeister bist"
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_HOLD_MASTER_LOOT_DESC"] =
@@ -194,12 +194,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "Herbeizauberungs-Schaltflächen neben dem Handel
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"Fügt unter Handelsfenster füllen Schaltflächen hinzu, die Wasser, Essen oder einen Gesundheitsstein herbeizaubern, den dein Handelspartner auf seiner Stufe benutzen kann. Was du herstellst, landet direkt im offenen Handel."
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "Warnungen aktivieren, wenn dir etwas ausgeht"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "Schurken Schließkassetten anbieten"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'Legt eine verschlossene Schließkassette aus deinen Taschen in den Platz "Wird nicht gehandelt", wenn du mit einem Schurken handelst, damit er sie während des Handels knacken kann. Sie verlässt nie deine Taschen.'
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "Benachrichtigungen aktivieren, wenn dir etwas ausgeht"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"Gibt einen Hinweis in deinem Chatfenster aus, wenn deine Taschen nicht genug von einem eingerichteten Gegenstand enthalten, um die eingestellte Menge zu geben."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "Beispiel: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "Beispiel"
 
 L["OPTIONS_COMBAT_HEADER"] = "Kampf"
 L["OPTIONS_COMBAT_DESC"] = "WoW hindert Add-ons daran, im Kampf Gegenstände in einen Handel zu legen."
@@ -227,6 +230,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "Herbeigezauberte Nahrung"
 
 L["TAB_DISPENSED_ITEMS"] = "Ausgegebene Gegenstände"
 L["OPTIONS_ITEMS_DESC"] =

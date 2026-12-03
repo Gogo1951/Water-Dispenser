@@ -3,30 +3,22 @@ local _, ns = ...
 local L = ns.L
 local GetColor = ns.GetColor
 
-local Desc, Spacer = ns.OptionsDesc, ns.OptionsSpacer
+local Kit = ns.OptionsKit
+local Desc, Spacer = Kit.Desc, Kit.Spacer
 
 --------------------------------------------------------------------------------
 -- Live Preview
 --------------------------------------------------------------------------------
 
--- Current macro message in helper silver, or a muted notice naming why there is nothing to announce.
 local function GetPreviewText()
-	--[[
-		Dispense off is its own notice: the generic empty one tells the player to
-		restock bags that are fine, when the cause is one toggle on another panel.
-	]]
+	-- Its own notice: the empty one would tell the player to restock bags that are fine.
 	if not (ns.db and ns.db.profile.Dispense) then
 		return GetColor("MUTED") .. L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] .. "|r"
 	end
 	if ns.BuildAnnouncementMessage then
 		local message = ns.BuildAnnouncementMessage()
 		if message then
-			--[[
-				HELP, not TEXT: this line is helper text -- a preview of what the macro
-				would say -- and white reads as the panel's own body copy, as though the
-				add-on were stating it rather than showing it. The marker token is drawn
-				as the mark, and the tint re-opens after each item link's |r.
-			]]
+			-- HELP, not TEXT: in white it reads as the panel's own copy. The tint re-opens after each link's |r.
 			local help = GetColor("HELP")
 			message = message:gsub(ns.TARGET_MARKER:gsub("%p", "%%%0"), ns.TARGET_MARKER_TEXTURE, 1)
 			return help .. message:gsub("|r", "|r" .. help) .. "|r"
@@ -44,16 +36,10 @@ function ns.BuildAnnouncementsOptions()
 		type = "group",
 		name = L["TAB_ANNOUNCEMENTS"],
 		args = {
-			-- Intro
 			intro = Desc(L["OPTIONS_ANNOUNCEMENTS_DESC"], 1),
 			spaceIntro = Spacer(2),
-			-- Enable toggle
-			enable = ns.OptionsFeatureSwitch("Announcements.Enabled", 3),
-			--[[
-				The announcement as it will read, unlabeled: it is plainly the macro, and
-				the section text above already says what it is. Built without the channel
-				prefix and before any truncation, so a long list previews in full.
-			]]
+			enable = Kit.FeatureSwitch("Announcements.Enabled", 3),
+			-- Unlabeled, without the channel slash and untruncated, so a long list previews in full.
 			spacePreview0 = Spacer(20),
 			previewBody = {
 				type = "description",

@@ -15,12 +15,8 @@ Kit.SetText({
 	moreFeatures = L["MENU_MORE_FEATURES"],
 	featuresOn = L["MENU_FEATURE_COUNT_ON"],
 	featuresOff = L["MENU_FEATURE_COUNT_OFF"],
-	loading = L["ITEM_LOADING"],
+	loading = L["LOADING_ITEM"],
 	shortName = L["ADDON_SHORT_NAME"],
-	clicks = {
-		LeftButton = L["MENU_CLICK_LEFT"],
-		ShiftMiddleButton = L["MENU_CLICK_SHIFT_MIDDLE"],
-	},
 })
 
 --------------------------------------------------------------------------------
@@ -39,10 +35,6 @@ local function FlipDispense()
 	ns.SetDispense(not ns.db.profile.Dispense)
 end
 
---[[
-	The master switch's block: its state, what it does, and the Toggle row, which
-	names the button's Left-Click because that click flips it too.
-]]
 local function AddDispense(entries)
 	local feature = FeatureBySetting("Dispense")
 	local state, stateColor = Kit.OnOff(ns.db.profile.Dispense)
@@ -55,7 +47,6 @@ local function AddDispense(entries)
 			name = L[feature.caption],
 			desc = L[feature.desc],
 			flip = FlipDispense,
-			click = feature.click,
 		},
 	})
 end
@@ -64,13 +55,7 @@ end
 -- Dispense Report
 --------------------------------------------------------------------------------
 
---[[
-	What the player is carrying to give: the same entries as the announcement
-	macro, counted without the reserve, so a mage holding less water than they
-	keep still sees it listed. The count shows only on an item set to include it.
-	Left out while Dispense is off or nothing is carried, which the snapshot
-	already returns as empty.
-]]
+-- The macro's entries without the reserve subtracted, so a mage holding less than they keep still sees it.
 local function AddDispenseReport(entries)
 	local carried = ns.BuildAnnouncementSnapshot(true)
 	if #carried == 0 then
@@ -108,5 +93,8 @@ end
 ns.Menu = Kit.CreateMenu({
 	name = ns.LOCALE_NAME .. "Menu",
 	build = BuildMainEntries,
-	afterChange = ns.RefreshSettings,
+	-- Looked up on each click: ns.RefreshSettings comes with the options kit, which loads after this file.
+	afterChange = function()
+		ns.RefreshSettings()
+	end,
 })

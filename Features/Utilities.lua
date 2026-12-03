@@ -10,11 +10,7 @@ function ns.IsInCombat()
 	return InCombatLockdown()
 end
 
---[[
-	Forever's Retail engine hides some values from add-ons in combat, and comparing,
-	indexing or string-building with one throws. Era and TBC ship issecretvalue too,
-	but only Forever is known to hand an add-on a hidden value.
-]]
+-- Forever hides some values in combat, and comparing, indexing or concatenating one throws.
 local isSecretValue = issecretvalue
 
 function ns.IsSecretValue(value)
@@ -25,12 +21,7 @@ end
 -- Item Stats
 --------------------------------------------------------------------------------
 
---[[
-	An item's stat table from its link. WoW Forever ships C_Item.GetItemStats;
-	Classic Era and TBC Anniversary have only the legacy global GetItemStats,
-	which returns the same table. Resolved once at load, modern first; both are
-	rows in the Diagnostic Tools API report.
-]]
+-- Era and TBC have only the legacy global, which returns the same table.
 ns.GetItemStats = C_Item.GetItemStats or GetItemStats
 
 --------------------------------------------------------------------------------
@@ -38,13 +29,9 @@ ns.GetItemStats = C_Item.GetItemStats or GetItemStats
 --------------------------------------------------------------------------------
 
 --[[
-	An item's or spell's tooltip as plain lines, a right-hand column kept after
-	" >> ". kind is "item" or "spell". C_TooltipInfo hands the lines over as
-	data where the client ships its GetItemByID and GetSpellByID getters (WoW
-	Forever); elsewhere they are read off a hidden tooltip that is never shown
-	(Classic Era and TBC Anniversary). Color escapes are stripped so each line
-	reads as its words. Resolved once at load. A read can throw on an odd id, so
-	callers protect it.
+	Plain lines, a right column after " >> ": C_TooltipInfo where it has both
+	getters (Forever), else a hidden scan tooltip. A read can throw on an odd id,
+	so callers protect it.
 ]]
 local SCAN_TOOLTIP_NAME = "WaterDispenserScanTooltip"
 local TOOLTIP_DATA_GETTERS = C_TooltipInfo
@@ -124,13 +111,7 @@ end
 -- Collection Lookups
 --------------------------------------------------------------------------------
 
---[[
-	Reverse-lookups from ns.COLLECTIONS (loaded first). ITEM_TO_COLLECTION tags a
-	bag item to its collection even without the conjure spell; ITEM_RANK and
-	ITEM_LEVEL drive best-tier selection and partner-level filtering;
-	SPELL_TO_ITEMS names the items one conjure spell can produce (its rank's
-	horizontal variants included), so a cast knows which bag slots to watch.
-]]
+-- Built at file scope, so the flavor data loads first. SPELL_TO_ITEMS includes a rank's horizontal variants.
 ns.ITEM_TO_COLLECTION = {}
 ns.SPELL_TO_COLLECTION = {}
 ns.SPELL_TO_ITEMS = {}
@@ -154,13 +135,19 @@ for key, collection in pairs(ns.COLLECTIONS) do
 	end
 end
 
--- The item whose client name labels each collection: its rank-1 item, the lowest ID when several share the rank.
+-- The item whose client name labels each collection: none when COLLECTION_META gives a NameKey, the collection's NameItemId when it holds that item, else its rank-1 item, the lowest ID when several share the rank.
 ns.COLLECTION_NAME_ITEM_ID = {}
 for key, collection in pairs(ns.COLLECTIONS) do
-	local nameItemId
-	for itemId, meta in pairs(collection.Items) do
-		if meta[1] == 1 and (not nameItemId or itemId < nameItemId) then
-			nameItemId = itemId
+	local collectionMeta = ns.COLLECTION_META[key]
+	local nameItemId = collection.NameItemId
+	if collectionMeta and collectionMeta.NameKey then
+		nameItemId = nil
+	elseif not (nameItemId and collection.Items[nameItemId]) then
+		nameItemId = nil
+		for itemId, meta in pairs(collection.Items) do
+			if meta[1] == 1 and (not nameItemId or itemId < nameItemId) then
+				nameItemId = itemId
+			end
 		end
 	end
 	ns.COLLECTION_NAME_ITEM_ID[key] = nameItemId
@@ -170,12 +157,7 @@ end
 -- Item Amounts
 --------------------------------------------------------------------------------
 
---[[
-	Both amounts are stored next to the toggle that arms them, so the stored number
-	survives being switched off and comes back as the player left it. Read them only
-	through ns.GetItemReserve and ns.GetItemSessionCap, or a disabled reserve starts
-	guarding the bag again.
-]]
+-- An amount outlives its toggle being off: read it only through these getters, or a disabled reserve still guards.
 function ns.GetItemReserve(itemConfig)
 	if not (itemConfig and itemConfig.KeepAtLeastEnabled) then
 		return 0
@@ -183,16 +165,11 @@ function ns.GetItemReserve(itemConfig)
 	return tonumber(itemConfig.KeepAtLeast) or 0
 end
 
---[[
-	Whether an item's count rides along with its name on the tooltip and in the
-	macro. Only an explicit false switches it off: an item configured before the
-	setting existed carries no value, and a missing value reads as on.
-]]
+-- Only an explicit false: an item configured before the setting existed carries none.
 function ns.GetItemIncludeQuantity(itemConfig)
 	return not itemConfig or itemConfig.IncludeQuantity ~= false
 end
 
--- The per-person session limit in force, or nil when the item has none.
 function ns.GetItemSessionCap(itemConfig)
 	if not (itemConfig and itemConfig.SessionCapEnabled) then
 		return nil
@@ -208,38 +185,13 @@ end
 -- Giveaway Refresh
 --------------------------------------------------------------------------------
 
---[[
-	Anything that changes what the player has to give away invalidates two things at
-	once: the announcement macro's body, and what the group has been told for their
-	tooltips. They refresh together through here so a new call site cannot remember
-	one and forget the other.
-]]
+-- The macro and the group's tooltips refresh together, so no call site updates one and forgets the other.
 function ns.RefreshGiveaways()
 	if ns.RefreshAnnouncementMacro then
 		ns.RefreshAnnouncementMacro()
 	end
 	if ns.RefreshGroupSpares then
 		ns.RefreshGroupSpares()
-	end
-end
-
---------------------------------------------------------------------------------
--- Settings Refresh
---------------------------------------------------------------------------------
-
---[[
-	Every settings change ends here, from options, the mini-map menu, the button's
-	clicks or a profile switch. AceConfig only re-reads a widget's get, name or
-	hidden when it redraws, so every registered panel is told, and the open menu
-	redraws with the new value (a no-op while it's closed).
-]]
-function ns.RefreshSettings()
-	local registry = LibStub("AceConfigRegistry-3.0")
-	for _, name in pairs(ns.OPTIONS_REGISTRY) do
-		registry:NotifyChange(name)
-	end
-	if ns.RefreshMenu then
-		ns.RefreshMenu()
 	end
 end
 
@@ -261,13 +213,7 @@ function ns.GetClassName(class)
 	return (names and names[class]) or class
 end
 
---[[
-	The stored Distribute value, folded to one the add-on still understands. A
-	profile written before Group and Raid were dropped still carries them, and a
-	value with no meaning here counts as no gate rather than a gate that never
-	opens: for a rule about withholding items, erring toward giving is the safe
-	direction, and it matches the item that has no stored value at all.
-]]
+-- Retired or unknown values fold to Always: for a withholding rule, erring toward giving is the safe side.
 function ns.NormalizeDistribute(value)
 	for _, mode in ipairs(ns.DISTRIBUTE_MODES) do
 		if value == mode then
@@ -277,22 +223,7 @@ function ns.NormalizeDistribute(value)
 	return "Always"
 end
 
---[[
-	Whether an item may go out at all right now, judged on where the *player* is
-	rather than on the trade partner.
-
-	  Always    never gates, and is what an item with no value stored falls back to.
-	  Instance  a dungeon, raid, battleground or arena, and nowhere else.
-
-	This is only ever about place. Who is owed how much is the per-class Party and
-	Raid columns' business, and they say it better: an item nobody should get in a
-	party is a column of zeros. What the columns cannot express is the difference
-	between a group standing in a city and the same group inside a dungeon, which
-	is the whole of what Instance adds.
-
-	The same answer gates the fill, the player tooltip and the announcement macro,
-	so an item that cannot be given right now is never advertised either.
-]]
+-- About where the player is, never the partner. It gates the fill, the tooltip and the macro alike, so nothing is advertised that can't go out.
 function ns.IsItemDistributableNow(itemConfig)
 	local mode = ns.NormalizeDistribute(itemConfig and itemConfig.Distribute)
 	if mode == "Instance" then
@@ -301,19 +232,7 @@ function ns.IsItemDistributableNow(itemConfig)
 	return true
 end
 
---[[
-	Whether the partner in front of the player passes the item's guild gate. Kept
-	apart from IsItemDistributableNow because the two ask different questions: that
-	one is about the player and settles whether the item is offered or announced at
-	all, this one is about whoever opened the trade and can only ever empty one
-	trade window.
-
-	inMyGuild is read off the unit once at TRADE_SHOW rather than here, so this
-	stays a plain rule with no unit call in it -- and being guildless is a real
-	answer, not a missing one: it means nobody qualifies, which the option's helper
-	line says out loud rather than leaving the player with a window that fills with
-	nothing and no reason why.
-]]
+-- About the partner, so it only ever empties one trade window, never an advertisement. inMyGuild is read at TRADE_SHOW.
 function ns.IsItemAllowedForPartner(itemConfig, inMyGuild)
 	if not (itemConfig and itemConfig.GuildiesOnly) then
 		return true
@@ -321,10 +240,7 @@ function ns.IsItemAllowedForPartner(itemConfig, inMyGuild)
 	return inMyGuild and true or false
 end
 
---[[
-	The config key an item ID answers to: its collection key for a built-in, the ID
-	itself for a user-added item, nil when the player has not configured it at all.
-]]
+-- The collection key for a built-in, the ID for a user item, nil when unconfigured.
 function ns.GetItemConfigKey(itemId)
 	local key = ns.ITEM_TO_COLLECTION[itemId]
 	if not key and ns.db and ns.db.profile.Items[itemId] ~= nil then
@@ -342,11 +258,7 @@ function ns.IsItemActiveForPlayer(itemConfig)
 	return itemConfig.PlayerClasses[playerClass] == true
 end
 
---[[
-	True while the player is master looter, the person a dungeon or raid's boss loot
-	is traded out from. All three clients ship C_PartyInfo.GetLootMethod, with the
-	looter's party slot (0 is the player) or raid slot.
-]]
+-- GetLootMethod gives the looter's party slot (0 is the player) or raid slot.
 function ns.IsPlayerMasterLooter()
 	local method, partyIndex, raidIndex = C_PartyInfo.GetLootMethod()
 	if method ~= Enum.LootMethod.Masterlooter then
@@ -397,16 +309,7 @@ end
 -- Item Presentation
 --------------------------------------------------------------------------------
 
---[[
-	An entry's name and icon are read fresh every time, never from the saved
-	config, so they follow the client's language and the game's own renames. Both
-	names come from the client by item ID: a built-in collection's from its
-	ns.COLLECTION_NAME_ITEM_ID item, a user-added item's from its own. A built-in's
-	icon comes from code.
-
-	The item whose name labels the entry, or nil when the key is neither. The
-	options panel watches these IDs to repaint once a placeholder's item loads.
-]]
+-- Names are read fresh, never stored, so they follow the client's language. The options panel watches this ID for a loading name.
 function ns.GetItemConfigNameItemId(key)
 	if type(key) == "number" then
 		return key
@@ -414,8 +317,12 @@ function ns.GetItemConfigNameItemId(key)
 	return ns.COLLECTION_NAME_ITEM_ID[key]
 end
 
--- The client's name, or the Loading placeholder while the item is uncached; never a stored or translated name.
+-- The client's name, or the Loading placeholder while the item is uncached; never a stored name, and translated only for a collection with a NameKey.
 function ns.GetItemConfigName(key)
+	local meta = ns.COLLECTION_META[key]
+	if meta and meta.NameKey then
+		return L[meta.NameKey]
+	end
 	local itemId = ns.GetItemConfigNameItemId(key)
 	if not itemId then
 		return nil
@@ -425,7 +332,7 @@ function ns.GetItemConfigName(key)
 		return name
 	end
 	C_Item.RequestLoadItemDataByID(itemId)
-	return format(L["ITEM_LOADING"], itemId)
+	return format(L["LOADING_ITEM"], itemId)
 end
 
 function ns.GetItemConfigIcon(key)
@@ -444,12 +351,7 @@ end
 -- Collection Metadata Refresh
 --------------------------------------------------------------------------------
 
---[[
-	Built-in collections can never be removed, so the flag is re-stamped after the
-	database exists and on every profile switch. Reading ns.db.profile.Items[key]
-	materializes the built-in default when a profile doesn't yet carry it, which is
-	what puts the three collections in front of FillTrade's pairs() walk.
-]]
+-- Reading Items[key] materializes the AceDB default, which is what puts the built-ins in FillTrade's pairs() walk.
 function ns.RefreshCollectionMeta()
 	if not ns.db then
 		return

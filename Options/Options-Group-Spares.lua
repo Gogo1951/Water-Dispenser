@@ -2,10 +2,8 @@ local _, ns = ...
 
 local L = ns.L
 
-local Desc = ns.OptionsDesc
-local Spacer = ns.OptionsSpacer
-local SubRow = ns.OptionsSubRow
-local SubToggle = ns.OptionsSubToggle
+local Kit = ns.OptionsKit
+local Desc, Spacer = Kit.Desc, Kit.Spacer
 
 --------------------------------------------------------------------------------
 -- Tooltip Sharing
@@ -24,12 +22,16 @@ function ns.BuildGroupSparesOptions()
 			intro = Desc(L["OPTIONS_TOOLTIPS_DESC"], 1),
 			spaceIntro = Spacer(2),
 			-- The front page and the mini-map menu carry the same switch (ns.FEATURES).
-			ShowInventoryTooltips = ns.OptionsFeatureSwitch("ShowInventoryTooltips", 3),
+			ShowInventoryTooltips = Kit.FeatureSwitch("ShowInventoryTooltips", 3),
 			-- Its own control rather than a sub-option of the player tooltips above, so it needs the gap to read as separate.
 			spaceBagTooltips = Spacer(5),
-			ShowBagTooltips = ns.OptionsFeatureSwitch("ShowBagTooltips", 6),
-			rowShareInventory = SubRow(4, TooltipsOff, {
-				SubToggle("ShareInventory", L["OPTIONS_SHARE_INVENTORY"], L["OPTIONS_SHARE_INVENTORY_DESC"], function()
+			ShowBagTooltips = Kit.FeatureSwitch("ShowBagTooltips", 6),
+			rowShareInventory = Kit.SubToggleRow(4, TooltipsOff, {
+				type = "toggle",
+				name = L["OPTIONS_SHARE_INVENTORY"],
+				desc = L["OPTIONS_SHARE_INVENTORY_DESC"],
+				get = Kit.Get("profile", "ShareInventory"),
+				set = Kit.Set("profile", "ShareInventory", function()
 					ns.RefreshGiveaways()
 				end),
 			}),

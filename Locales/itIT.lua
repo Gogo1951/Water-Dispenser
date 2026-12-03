@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "Caricamento ID: %d"
+L["LOADING_ITEM"] = "Caricamento ID: %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -126,8 +126,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "Crea %s, il grado più basso che conosci."
 L["MENU_ON"] = "Attivo"
 L["MENU_OFF"] = "Disattivo"
 L["MENU_TOGGLE"] = "Attiva/Disattiva"
-L["MENU_CLICK_LEFT"] = "Tasto sinistro"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Maiusc + Clic centrale"
 L["MENU_OPTIONS"] = "Opzioni di Water Dispenser"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "Altri %d"
@@ -171,9 +169,11 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "Apre l'interfaccia delle opzioni di questo a
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "Distribuisci"
 L["OPTIONS_DISPENSE_MASTER"] = "Abilita Distribuzione"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] =
 	"Riempie automaticamente la finestra di scambio quando si apre uno scambio, in base alle tue impostazioni."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "Chi riceve cosa e come arriva nelle sue borse."
 L["OPTIONS_DISPENSE_SOLO"] = "Abilita per gli Sconosciuti"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"Riempie automaticamente la finestra di scambio quando scambi con qualcuno che non è nel tuo gruppo o nella tua incursione."
@@ -195,12 +195,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "Mostra Pulsanti di Evocazione Accanto agli Scamb
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"Aggiunge sotto Riempi finestra di scambio dei pulsanti che evocano acqua, cibo o una pietra della salute che il tuo compagno di scambio può usare al suo livello. Ciò che crei finisce direttamente nello scambio aperto."
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "Abilita Avvisi Quando Rimani a Corto"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "Offri Forzieri ai Ladri"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'Mette un forziere chiuso dalle tue borse nello slot "Non verrà commerciato" quando scambi con un ladro, così può scassinarlo durante lo scambio. Non lascia mai le tue borse.'
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "Abilita Notifiche Quando Rimani a Corto"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"Mostra una nota nella tua finestra di chat quando le tue borse non contengono abbastanza di un oggetto che hai impostato per dare la quantità scelta."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "Esempio: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "Esempio"
 
 L["OPTIONS_COMBAT_HEADER"] = "Combattimento"
 L["OPTIONS_COMBAT_DESC"] = "WoW impedisce agli add-on di spostare oggetti in uno scambio durante il combattimento."
@@ -228,6 +231,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "Cibo Evocato"
 
 L["TAB_DISPENSED_ITEMS"] = "Oggetti Distribuiti"
 L["OPTIONS_ITEMS_DESC"] =

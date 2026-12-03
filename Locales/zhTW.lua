@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "正在載入 ID：%d"
+L["LOADING_ITEM"] = "正在載入 ID：%d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -121,8 +121,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "製造 %s，你已知的最低等級。"
 L["MENU_ON"] = "開啟"
 L["MENU_OFF"] = "關閉"
 L["MENU_TOGGLE"] = "切換"
-L["MENU_CLICK_LEFT"] = "左鍵點擊"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Shift + 中鍵點擊"
 L["MENU_OPTIONS"] = "Water Dispenser 選項"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "還有 %d 件"
@@ -165,8 +163,10 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "開啟本插件的選項介面。"
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "分發"
 L["OPTIONS_DISPENSE_MASTER"] = "啟用分發"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] = "開啟交易時根據你的設定自動填充交易視窗。"
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "誰得到什麼，以及物品如何進入他們的背包。"
 L["OPTIONS_DISPENSE_SOLO"] = "對陌生人啟用"
 L["OPTIONS_DISPENSE_SOLO_DESC"] = "當與不在隊伍或團隊中的玩家交易時，自動填充交易視窗。"
 L["OPTIONS_DISPENSE_GROUP"] = "對隊伍啟用"
@@ -185,12 +185,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "在交易旁顯示製造按鈕"
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"在填充交易視窗下方加入按鈕，用於製造你的交易對象在其等級可以使用的水、食物或治療石。製造出的物品會直接放入目前的交易。"
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "庫存不足時啟用警告"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "向盜賊提供保險箱"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'與盜賊交易時，將背包中一個上鎖的保險箱放入"不會被交易"欄位，讓對方在交易中開鎖。它永遠不會離開你的背包。'
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "庫存不足時啟用通知"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"當背包中你設定好的物品不足以給出設定的數量時，在聊天框中輸出提示。"
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "範例：%s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "範例"
 
 L["OPTIONS_COMBAT_HEADER"] = "戰鬥"
 L["OPTIONS_COMBAT_DESC"] = "魔獸世界禁止插件在戰鬥中將物品放入交易視窗。"
@@ -217,6 +220,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "魔法食物"
 
 L["TAB_DISPENSED_ITEMS"] = "分發物品"
 L["OPTIONS_ITEMS_DESC"] =

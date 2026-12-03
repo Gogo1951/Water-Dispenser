@@ -9,7 +9,6 @@ ns.SAVED_VARIABLES_NAME = "WaterDispenserDB"
 -- AceConfig Registry Names
 --------------------------------------------------------------------------------
 
--- Registry IDs derived from the add-on name so they never drift.
 ns.OPTIONS_REGISTRY = {
 	General = ADDON_NAME,
 	Dispenser = ADDON_NAME .. "_Dispenser",
@@ -22,43 +21,13 @@ ns.OPTIONS_REGISTRY = {
 }
 
 --------------------------------------------------------------------------------
--- Options Layout Grid
---------------------------------------------------------------------------------
-
---[[
-	A label plus its control always total OPTIONS_ROW_WIDTH, so every row ends
-	where every other row ends, and that total has to stay inside the panel: a pair
-	that overflows does not clip, it wraps the control onto its own line and
-	strands the label above it.
-
-	3.4 is the shared grid across the add-ons: the Feedback & Support URL box only
-	ever gets the row less the short service label beside it, and a narrower row
-	truncates the CurseForge address mid-slug.
-]]
-ns.OPTIONS_ROW_WIDTH = 3.4
-ns.OPTIONS_LABEL_WIDTH = 2.1
-ns.OPTIONS_CONTROL_WIDTH = ns.OPTIONS_ROW_WIDTH - ns.OPTIONS_LABEL_WIDTH
-ns.OPTIONS_REMOVE_ICON_WIDTH = 0.25 -- the item lists' remove column, sized to its icon
-ns.OPTIONS_SUB_INDENT_WIDTH = 0.115 -- the blank cell a sub-option row leads with
-
---------------------------------------------------------------------------------
 -- Distribution Gate
 --------------------------------------------------------------------------------
 
 --[[
-	When an item may be handed out at all, on top of the per-class amounts. Stored
-	verbatim in the profile, so these strings are part of the saved format; the
-	dropdown's labels are separate locale keys. Order is the order they list in.
-
-	There is no Group or Raid mode: the Party and Raid columns already say "none of
-	this to a party" with a zero. What no column can say is *where* -- a five-man
-	out in the world and a five-man in a dungeon are both the Party column -- so
-	Instance is the one gate that earns its place, for an item worth handing out
-	inside a dungeon or raid and nowhere else.
-
-	A stored profile may still carry "Group" or "Raid". Nothing migrates the file;
-	ns.NormalizeDistribute folds an unrecognized value back to Always on read, so
-	the same profile still opens on an older client.
+	Saved format: stored verbatim, listed in this order. No Group or Raid mode: the
+	per-class columns already say that with a zero. Retired values are folded on
+	read by ns.NormalizeDistribute, never migrated.
 ]]
 ns.DISTRIBUTE_MODES = { "Always", "Instance" }
 
@@ -73,20 +42,14 @@ ns.LAST_BAG_INDEX = NUM_BAG_SLOTS or 4
 -- Message Length
 --------------------------------------------------------------------------------
 
---[[
-	SendChatMessage rejects anything past 255 bytes. The macro edit box caps at 255
-	too but may be counting characters, so the two units are not known to match.
-	Measure both with #body regardless: a byte count is never smaller than a
-	character count, so it cannot overflow either unit. Never convert one of those
-	checks to a character count.
-]]
+-- Always measured in bytes (#body): never fewer than characters, so neither the chat send nor the macro box overflows.
 ns.CHAT_MESSAGE_MAX_LENGTH = 255
 
 --------------------------------------------------------------------------------
 -- Addon Messages
 --------------------------------------------------------------------------------
 
--- The group-spares channel's prefix, read by its handler and the event log's filter alike. The client caps these at 16 characters.
+-- Also read by the event log's filter. The client caps prefixes at 16 characters.
 ns.ADDON_MESSAGE_PREFIX = "WaterDispenser"
 
 --------------------------------------------------------------------------------
@@ -105,7 +68,6 @@ ns.TARGET_MARKER_TEXTURE = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_6:
 -- Colors
 --------------------------------------------------------------------------------
 
--- Raw hex palette. ns.GetColor (Features/Utilities.lua) turns these into escape codes.
 ns.PALETTE = {
 	TITLE = "FFD100", -- Gold: Titles, Headers, Section Names
 	INFO = "00BBFF", -- Blue: Interactions, Toggles, Links, Keybinds, Slash Commands
@@ -116,6 +78,7 @@ ns.PALETTE = {
 	OFF = "CC3333", -- Red: Off
 	SEPARATOR = "AAAAAA", -- Gray: Separators, Dividers
 	MUTED = "808080", -- Dark Gray: Meta-data, Version Numbers
+	VALUE = "FFFF99", -- Light Yellow: What a Setting Is Set To, in a Menu
 }
 
 ns.CLASS_COLORS = {
@@ -183,10 +146,8 @@ ns.CLASSES = {
 ns.BUILTIN_ORDER = { "MageWater", "MageFood", "WarlockHealthstone" }
 
 --[[
-	Virtual items the user configures in options; they resolve to a real item ID
-	at trade time from the partner's level. Keys match ns.COLLECTIONS, which each
-	flavor's Data/<Folder>/Collections-<Folder>.lua declares. Their names come from
-	the client (ns.GetItemConfigName), so only the icon lives here.
+	Keys match ns.COLLECTIONS. Names come from the client, so only the icon lives
+	here, plus NameKey when no item's name fits the whole collection.
 ]]
 ns.COLLECTION_META = {
 	MageWater = {
@@ -194,6 +155,8 @@ ns.COLLECTION_META = {
 	},
 	MageFood = {
 		Icon = "Interface\\ICONS\\INV_Misc_Food_09",
+		-- No game item names every rank, so the label is a translated string rather than the rank-1 Conjured Muffin.
+		NameKey = "COLLECTION_NAME_MAGE_FOOD",
 	},
 	WarlockHealthstone = {
 		Icon = "Interface\\ICONS\\INV_Stone_04",
