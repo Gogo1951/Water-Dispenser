@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "Carregando ID: %d"
+L["LOADING_ITEM"] = "Carregando ID: %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -126,8 +126,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "Cria %s, o grau mais baixo que você conhece.
 L["MENU_ON"] = "Ligado"
 L["MENU_OFF"] = "Desligado"
 L["MENU_TOGGLE"] = "Alternar"
-L["MENU_CLICK_LEFT"] = "Botão Esquerdo"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Shift + Clique do Meio"
 L["MENU_OPTIONS"] = "Opções do Water Dispenser"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "Mais %d"
@@ -171,9 +169,11 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "Abre a interface de opções deste add-on."
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "Distribuir"
 L["OPTIONS_DISPENSE_MASTER"] = "Ativar Distribuição"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] =
 	"Preenche automaticamente a janela de troca quando uma troca é aberta, com base nas suas configurações."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "Quem recebe o quê e como isso chega às bolsas."
 L["OPTIONS_DISPENSE_SOLO"] = "Ativar para Desconhecidos"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"Preenche a janela de troca automaticamente ao negociar com alguém que não está no seu grupo nem na sua raide."
@@ -193,12 +193,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "Mostrar Botões de Conjuração ao Lado das Troc
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"Adiciona botões abaixo de Preencher Janela de Troca que conjuram água, comida ou uma pedra de vida que seu parceiro de troca pode usar no nível dele. O que você cria vai direto para a troca aberta."
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "Ativar Avisos Quando Faltar Estoque"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "Oferecer Cofres aos Ladinos"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'Coloca um cofre trancado das suas bolsas no espaço "Não será negociado" quando você negocia com um ladino, para que ele possa arrombá-lo durante a troca. Ele nunca sai das suas bolsas.'
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "Ativar Notificações Quando Faltar Estoque"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"Mostra um aviso na sua janela de chat quando suas bolsas não têm o suficiente de um item que você configurou para dar a quantidade definida."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "Exemplo: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "Exemplo"
 
 L["OPTIONS_COMBAT_HEADER"] = "Combate"
 L["OPTIONS_COMBAT_DESC"] = "O WoW impede que add-ons movam itens para uma troca durante o combate."
@@ -226,6 +229,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "Comida Conjurada"
 
 L["TAB_DISPENSED_ITEMS"] = "Itens Distribuídos"
 L["OPTIONS_ITEMS_DESC"] =

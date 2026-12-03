@@ -6,7 +6,6 @@ local L = ns.L
 -- Trade Status Line
 --------------------------------------------------------------------------------
 
--- The partner as the status line names them; nil only if the trade opened without one.
 function ns.TradePartnerName()
 	return ns.NameWithoutRealm(ns.State.Trade.Partner) or "?"
 end
@@ -28,10 +27,8 @@ local function FirstInItemOrder(byKey)
 	return keys[1] and byKey[keys[1]]
 end
 
--- Item IDs the status line showed with the Loading placeholder; their arrival redraws it with the real names.
+-- GET_ITEM_INFO_RECEIVED is registered only while a placeholder name is pending.
 local pendingNames = {}
-
--- Whether GET_ITEM_INFO_RECEIVED is registered; it is only while a name is pending.
 local watchingNames = false
 
 local function OnItemInfoReceived(_, itemId)
@@ -46,7 +43,6 @@ local function OnItemInfoReceived(_, itemId)
 	ns.RefreshTradeStatus()
 end
 
--- The client's name, or the Loading placeholder while the item is uncached, watched so the line redraws.
 local function StatusItemName(itemId)
 	local name = C_Item.GetItemInfo(itemId)
 	if name then
@@ -58,14 +54,10 @@ local function StatusItemName(itemId)
 		watchingNames = true
 		ns.RegisterEvent("GET_ITEM_INFO_RECEIVED", OnItemInfoReceived)
 	end
-	return format(L["ITEM_LOADING"], itemId)
+	return format(L["LOADING_ITEM"], itemId)
 end
 
---[[
-	"Added" plus what the player's side of the window holds, read from the window
-	itself so a stack dragged in by hand or conjured mid-trade counts too. With the
-	window empty: the trade-wide note, else the first item the fill held back.
-]]
+-- Read from the window itself, so a stack dragged in by hand or conjured mid-trade counts too.
 function ns.RefreshTradeStatus()
 	local trade = ns.State.Trade
 	if not (trade.Active and ns.TradeUI) then
@@ -104,7 +96,6 @@ function ns.RefreshTradeStatus()
 	ns.TradeUI:SetStatus(text)
 end
 
--- Starts a trade's status from nothing: a fresh trade, or a fill pass about to record its own reasons.
 function ns.ResetTradeStatus(note)
 	local trade = ns.State.Trade
 	trade.Note = note

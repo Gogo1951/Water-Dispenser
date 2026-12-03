@@ -108,6 +108,8 @@ ns.COLLECTIONS = {
 		},
 	},
 	WarlockHealthstone = {
+		-- Labelled by the plain Healthstone item, not the rank-1 Minor Healthstone, since the entry covers every rank.
+		NameItemId = 5509, -- Healthstone
 		--[[
 
 		SELECT 

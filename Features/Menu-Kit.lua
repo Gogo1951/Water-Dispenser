@@ -32,11 +32,12 @@ local ADDON_NAME, ns = ...
       status       left, right            A gold label and where it stands
       submenu      left, right, submenu   A gold label that opens a flyout
       separator                           A thin line
-      action       left, click            A row to click: blue, its button click gray on the right
+      action       left, click            A row to click: blue; on the right what it touches, or its click gray
       toggle       left, on               A switch: On in green, or Off with its name gray
-      choice       left, selected         One of a set: the pick white with a check, the rest gray
+      choice       left, selected, right  One of a set: the check on the left (the rest keep its room empty),
+                                          the pick light yellow, the rest white; a list of values on the right
       item         itemID or link, count  An item: its icon, its name in its quality color, the count
-      value        left, right            A read-out: white label, white value, nothing to click
+      value        left, right            A setting's value: white label, light yellow value (Off gray)
       description  left                   What a feature does, white, wrapped at 320
       note         left                   Gray helper text, wrapped at 256
 
@@ -44,14 +45,18 @@ local ADDON_NAME, ns = ...
       leftColor, rightColor   a palette key, a six-digit hex or { r, g, b }
       onClick                 what a click does; the menu's afterChange runs after it
       closes                  true for a pick that acts: the menu closes first
-      click                   the button click that does the same ("RightButton", "ShiftLeftButton"),
-                              or a gesture's localized name ("Drag"), drawn the same and routing nothing
+      click                   the button's kept click that does the same ("RightButton"), its name from
+                              clicks drawn gray on the right; or a gesture's localized name ("Drag"),
+                              drawn the same and routing nothing
       disabled                true: gray, no highlight, no click, no sub-menu (its arrow gray); its tooltip still shows
       tooltip                 a function(GameTooltip), shown beside the row under the cursor
+      helper                  a gray sentence under the row's tooltip (or an item's), after a spacer
       submenu                 the key of the flyout its hover opens (flyouts[key]), or with
       flyout                  a function returning the flyout's entries in place of flyouts[key]
       rightOnHover            true: the right side shows only while the row is hovered
       hover                   { right, rightColor }: the right side while hovered, name brightened
+      font                    { path, size }: the left side in this font (a font picker writes each name
+                              in its own); size defaults to the kind's, and a path that won't load keeps it
 
     The kit's own row kinds keep v1's names, so an add-on still on v1's
     Kit.CreatePanel and its own Minimap-Menu.lua runs on this file unchanged.
@@ -83,7 +88,7 @@ local DESCRIPTION_MAX_WIDTH = 320 -- A description gets more room before it wrap
 local EDGE = SPACE.GROUP -- From the plate's edge to the text, on every side
 local ROW_INSET = SPACE.NEAR -- From the plate's edge to a row's highlight
 local TEXT_INSET = EDGE - ROW_INSET -- From a row's edge to its text
-local PANEL_INSET = EDGE - SPACE.LINE -- Above the first row and below the last: a row's own SPACE.LINE makes up EDGE
+local PANEL_INSET = EDGE - SPACE.NEAR -- Above the first row and below the last: a row's own SPACE.NEAR makes up EDGE
 local OPTION_INDENT = SPACE.LINE -- Options sit a little in from the text above them, so a list reads as one
 local RIGHT_GAP = SPACE.GROUP -- From a row's left text to its right side
 local ARROW_GAP = SPACE.LINE -- From a row's right side to the arrow's column
@@ -95,6 +100,10 @@ local HOVER_CLOSE_DELAY = 0.5 -- Forgiving for a cursor that slips off the edge,
 local CLICK_CLOSE_DELAY = 1.0
 local MENU_GAP = 2 -- From the launcher's corner to the menu's
 local MAX_DEPTH = 4 -- The menu and three sub-menus deep
+local SCREEN_MARGIN = 64 -- A panel is never taller than the screen less this; past it, it scrolls
+local SCROLL_STEP = 3 -- Rows per notch of the wheel
+local THUMB_WIDTH = 2
+local THUMB_ALPHA = 0.6
 local LIST_MAX = 8
 
 local OPTIONS = { choice = true, toggle = true, item = true, value = true }
@@ -104,9 +113,11 @@ local HEADINGS = { section = true, status = true, submenu = true }
 Kit.MAX_WIDTH = MAX_WIDTH
 Kit.LIST_MAX = LIST_MAX
 
--- The kit's own thin chevron on a row with a submenu (white, at line height), the game's check mark, and the loot window's Pass for a delete.
+-- The kit's own thin chevron on a row with a submenu (white, at line height), the game's check mark, an
+-- empty texture the check's size for a choice not picked, and the loot window's Pass for a delete.
 Kit.SUBMENU_ARROW = "|TInterface\\AddOns\\" .. ADDON_NAME .. "\\Includes\\Images\\Menu-Arrow:0|t"
 Kit.CHECK_MARK = "|TInterface\\Buttons\\UI-CheckBox-Check:0|t"
+Kit.CHECK_BLANK = "|TInterface\\Common\\spacer:0|t"
 Kit.REMOVE_ICON = "|TInterface\\Buttons\\UI-GroupLoot-Pass-Up:0|t"
 
 --[[
@@ -136,7 +147,7 @@ Kit.FLYOUT_GAP = ROW_INSET - Kit.FLYOUT_OVERLAP
       count              L["ITEM_QUANTITY"]             "x%d"
       loading            L["LOADING_ITEM"]              "Loading ID: %d"
       shortName          L["ADDON_SHORT_NAME"]          a right-click menu's header
-      clicks             { LeftButton = L["MENU_CLICK_LEFT"], ShiftMiddleButton = ..., }
+      clicks             { RightButton = L["MENU_CLICK_RIGHT"] }  "Right-Click"; only where the button keeps it
 ]]
 local TEXT = {
 	on = "On",
@@ -151,6 +162,11 @@ local TEXT = {
 	shortName = "",
 	clicks = {},
 }
+
+-- A button click ("RightButton", "ShiftLeftButton"), as opposed to a gesture the caller names ("Drag").
+local function IsButtonClick(click)
+	return type(click) == "string" and click:match("Button%d*$") ~= nil
+end
 
 function Kit.SetText(strings)
 	for key, value in pairs(strings) do
@@ -171,12 +187,15 @@ local function HexRGB(hex)
 	return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
 end
 
+-- Roles an add-on's ns.PALETTE may not have yet (Style Guide → COLORS).
+local PALETTE_FALLBACK = { VALUE = "FFFF99", HELP = "CCCCCC" }
+
 -- A palette key, a six-digit hex (a class or quality color), or { r, g, b }.
 local function RGB(color)
 	if type(color) == "table" then
 		return color[1] or color.r or 1, color[2] or color.g or 1, color[3] or color.b or 1
 	end
-	local hex = ns.PALETTE and ns.PALETTE[color]
+	local hex = ns.PALETTE and ns.PALETTE[color] or PALETTE_FALLBACK[color]
 	if not hex and type(color) == "string" and color:match("^%x%x%x%x%x%x$") then
 		hex = color
 	end
@@ -398,14 +417,23 @@ local function Look(entry)
 		leftColor = leftColor or (not entry.on and "MUTED") or "TEXT"
 		rightColor = rightColor or (entry.on and "ON") or "MUTED"
 	elseif kind == "choice" then
-		right = entry.selected and Kit.CHECK_MARK or nil
-		leftColor = leftColor or (not entry.selected and "MUTED") or "TEXT"
+		-- The check sits on the left and every row keeps its room, so names (or values on the right) line up.
+		-- The pick matches the value on the row that opened it; the rest are options, not gray. Off stays gray.
+		local color = ((left == TEXT.off or right == TEXT.off) and "MUTED") or (entry.selected and "VALUE") or "BODY"
+		local mark = entry.selected and Kit.CHECK_MARK or Kit.CHECK_BLANK
+		left = left and (mark .. " " .. left) or mark
+		leftColor, rightColor = leftColor or color, rightColor or color
 	elseif kind == "action" then
+		-- The button's kept click is named on its row, gray, as a gesture is ("Drag").
 		if not right and entry.click then
-			-- A button click's localized name, or a gesture the caller names itself ("Drag").
-			right = TEXT.clicks[entry.click] or entry.click
+			if IsButtonClick(entry.click) then
+				right = TEXT.clicks[entry.click]
+			else
+				right = entry.click
+			end
+			rightColor = rightColor or "MUTED"
 		end
-		leftColor, rightColor = leftColor or "INFO", rightColor or "MUTED"
+		leftColor, rightColor = leftColor or "INFO", rightColor or "VALUE"
 	elseif kind == "hint" then
 		-- v1's click hint, kept so an add-on not yet moved still draws; new menus use action rows.
 		leftColor, rightColor = leftColor or "INFO", rightColor or "INFO"
@@ -425,9 +453,10 @@ local function Look(entry)
 		if entry.count then
 			left = (left or "") .. " " .. Kit.Color("TEXT", format(TEXT.count, entry.count))
 		end
-		rightColor = rightColor or "MUTED"
+		rightColor = rightColor or "VALUE"
 	elseif kind == "value" then
 		leftColor = leftColor or "BODY"
+		rightColor = rightColor or (right == TEXT.off and "MUTED") or "VALUE"
 	elseif kind == "description" then
 		leftColor = leftColor or "BODY"
 	elseif kind == "note" then
@@ -443,6 +472,7 @@ local function Look(entry)
 		leftColor = leftColor or "TEXT",
 		rightColor = rightColor or "TEXT",
 		leftFont = leftFont,
+		font = entry.font,
 		rightOnHover = entry.rightOnHover,
 		hover = entry.hover,
 	}
@@ -486,6 +516,7 @@ local function LooksKey(entries, looks, arrows)
 			look and ColorKey(look.rightColor) or "",
 			look and look.hover and look.hover.right or "",
 			look and look.rightOnHover and "h" or "",
+			look and look.font and tostring(look.font.path) .. "@" .. tostring(look.font.size) or "",
 			arrows[index] and ">" or "",
 			entry.onClick and "c" or "",
 			entry.tooltip and "t" or "",
@@ -493,6 +524,16 @@ local function LooksKey(entries, looks, arrows)
 		}, "\31")
 	end
 	return table.concat(parts, "\30")
+end
+
+-- A new section of a tooltip gets a spacer above it: the row's helper sits one blank line under the rest, gray.
+local function AddHelper(tooltip, helper)
+	if not helper or helper == "" then
+		return
+	end
+	tooltip:AddLine(" ")
+	local red, green, blue = RGB("HELP")
+	tooltip:AddLine(helper, red, green, blue, true)
 end
 
 local function HideOwnTooltip(owner)
@@ -508,7 +549,7 @@ local function Row(panel, index)
 		return row
 	end
 	row = CreateFrame("Button", nil, panel)
-	row:RegisterForClicks("LeftButtonUp")
+	row:RegisterForClicks("AnyUp") -- Any mouse button does a row's job, so an old Right-Click habit can't miss.
 	row.highlight = row:CreateTexture(nil, "HIGHLIGHT")
 	row.highlight:SetAllPoints()
 	local red, green, blue = RGB("TITLE")
@@ -560,6 +601,7 @@ local function Row(panel, index)
 		if entry and entry.tooltip then
 			GameTooltip:SetOwner(self, panel.tooltipAnchor or "ANCHOR_RIGHT")
 			entry.tooltip(GameTooltip)
+			AddHelper(GameTooltip, entry.helper)
 			GameTooltip:Show()
 		elseif entry and entry.kind == "item" and (entry.itemID or entry.link) then
 			GameTooltip:SetOwner(self, panel.tooltipAnchor or "ANCHOR_RIGHT")
@@ -568,6 +610,7 @@ local function Row(panel, index)
 			else
 				GameTooltip:SetItemByID(entry.itemID)
 			end
+			AddHelper(GameTooltip, entry.helper)
 			GameTooltip:Show()
 		end
 		local menu = panel.menu
@@ -616,7 +659,7 @@ end
 
 --[[
     Lays the entries out and sizes the panel to them. Each row is a line plus
-    SPACE.LINE above and below, a spacer SPACE.GROUP, a separator SPACE.NEAR.
+    SPACE.NEAR above and below, a spacer SPACE.GROUP, a separator SPACE.NEAR.
 
     The panel is as wide as its widest row, between MIN_WIDTH and MAX_WIDTH. A
     row's left text wraps within what its right side leaves, and the row grows
@@ -652,6 +695,7 @@ function Panel:Render(source, context)
 	end
 
 	local rows = self.rows
+	self.rowCount = #entries
 	for index, entry in ipairs(entries) do
 		local row = Row(self, index)
 		row.entry = entry
@@ -668,6 +712,7 @@ function Panel:Render(source, context)
 
 	local key = LooksKey(entries, looks, arrows)
 	if key == self.shownKey then
+		self:Layout() -- Row() showed every row again: a scrolled list hides the ones out of view
 		return
 	end
 	self.shownKey = key
@@ -705,6 +750,13 @@ function Panel:Render(source, context)
 			row.height = kind == "spacer" and SPACE.GROUP or SPACE.NEAR
 		else
 			row.left:SetFontObject(look.leftFont)
+			-- An entry's own font over the kind's, set before measuring; one that won't load keeps the kind's.
+			if look.font and look.font.path then
+				local _, kindSize, flags = row.left:GetFont()
+				if not row.left:SetFont(look.font.path, look.font.size or kindSize or LINE_HEIGHT, flags or "") then
+					row.left:SetFontObject(look.leftFont)
+				end
+			end
 			row.right:SetFontObject("GameFontHighlight")
 			row.left:SetWordWrap(false)
 			row.left:SetWidth(0)
@@ -737,7 +789,6 @@ function Panel:Render(source, context)
 	width = math.min(math.ceil(width), MAX_WIDTH)
 
 	-- Second pass: a left side that doesn't fit wraps within what the right side leaves, and the row grows.
-	local y = PANEL_INSET
 	for index, entry in ipairs(entries) do
 		local row = rows[index]
 		local size = measured[index]
@@ -748,35 +799,117 @@ function Panel:Render(source, context)
 			if WRAPS[entry.kind] or size.leftWidth > available then
 				row.left:SetWordWrap(true)
 				row.left:SetWidth(math.max(available, 1))
-				-- Set again now the width is set, so it wraps there instead of keeping the first pass's one-line layout.
-				row.left:SetText(row.left:GetText() or "")
+				-- Cleared, then set: the game doesn't re-wrap unchanged text, so a refresh would keep the one-line layout.
+				local text = row.left:GetText() or ""
+				row.left:SetText("")
+				row.left:SetText(text)
 				local textHeight = math.max(lineHeight, math.ceil(row.left:GetStringHeight() or lineHeight))
 				row.left:SetHeight(textHeight)
-				row.height = textHeight + 2 * SPACE.LINE
+				row.height = textHeight + 2 * SPACE.NEAR
 			else
 				row.left:SetHeight(lineHeight)
-				row.height = lineHeight + 2 * SPACE.LINE
+				row.height = lineHeight + 2 * SPACE.NEAR
 			end
 			row.left:ClearAllPoints()
-			row.left:SetPoint("TOPLEFT", TEXT_INSET + size.indent, -SPACE.LINE)
+			row.left:SetPoint("TOPLEFT", TEXT_INSET + size.indent, -SPACE.NEAR)
 			row.arrow:ClearAllPoints()
-			row.arrow:SetPoint("TOPRIGHT", -TEXT_INSET, -SPACE.LINE)
+			row.arrow:SetPoint("TOPRIGHT", -TEXT_INSET, -SPACE.NEAR)
 			row.right:ClearAllPoints()
-			row.right:SetPoint("TOPRIGHT", -(TEXT_INSET + (anyArrow and arrowWidth or 0)), -SPACE.LINE)
+			row.right:SetPoint("TOPRIGHT", -(TEXT_INSET + (anyArrow and arrowWidth or 0)), -SPACE.NEAR)
 		end
 		row:SetHeight(row.height)
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", self, "TOPLEFT", ROW_INSET, -y)
-		row:SetPoint("TOPRIGHT", self, "TOPRIGHT", -ROW_INSET, -y)
-		y = y + row.height
 	end
-	self:SetSize(width, y + PANEL_INSET)
+	self:SetWidth(width)
+	self:Layout()
 	-- A row already under the cursor shows its hover look; every other hover-only right side hides.
 	for index = 1, #entries do
 		local row = rows[index]
 		if row.look then
 			Dress(row, row:IsMouseEnabled() and Kit.IsCursorOver(row))
 		end
+	end
+end
+
+--[[
+    Stacks the rows and sets the panel's height. Every panel, the main menu
+    included, grows to fit its rows. Only one whose rows would run off the
+    screen (taller than the screen less SCREEN_MARGIN, as a very long bag list
+    can be) stays that tall and shows whole rows from self.scroll on: the mouse
+    wheel moves them SCROLL_STEP at a time, and a thin thumb in the plate's
+    right margin shows where the view sits in the list.
+]]
+function Panel:Layout()
+	local rows, count = self.rows, self.rowCount or 0
+	local content = 0
+	for index = 1, count do
+		content = content + rows[index].height
+	end
+	-- The screen's height in this panel's own points, whatever the UI scale.
+	local screen = UIParent:GetHeight() * UIParent:GetEffectiveScale() / self:GetEffectiveScale()
+	local maxHeight = math.floor(screen - SCREEN_MARGIN)
+	local room = maxHeight - 2 * PANEL_INSET
+	local scrolls = content > room
+
+	-- The first row shown: never so far down that the view has room left at the bottom.
+	local first = 1
+	if scrolls then
+		local lastFirst, used = count, 0
+		for index = count, 1, -1 do
+			used = used + rows[index].height
+			if used > room then
+				break
+			end
+			lastFirst = index
+		end
+		first = math.max(1, math.min(self.scroll or 1, lastFirst))
+	end
+	self.scroll = first
+
+	local y, above, full = PANEL_INSET, 0, false
+	for index = 1, count do
+		local row = rows[index]
+		if index < first then
+			above = above + row.height
+		elseif not full and (not scrolls or y + row.height <= PANEL_INSET + room) then
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", self, "TOPLEFT", ROW_INSET, -y)
+			row:SetPoint("TOPRIGHT", self, "TOPRIGHT", -ROW_INSET, -y)
+			y = y + row.height
+		else
+			full = true
+		end
+		row:SetShown(index >= first and not full)
+	end
+	self:SetHeight(scrolls and maxHeight or y + PANEL_INSET)
+	self:EnableMouseWheel(scrolls)
+
+	if scrolls and not self.thumb then
+		self.thumb = self:CreateTexture(nil, "ARTWORK")
+		self.thumb:SetWidth(THUMB_WIDTH)
+		local red, green, blue = RGB("SEPARATOR")
+		self.thumb:SetColorTexture(red, green, blue, THUMB_ALPHA)
+		self:SetScript("OnMouseWheel", function(panel, delta)
+			panel:Scroll(delta)
+		end)
+	end
+	if self.thumb then
+		self.thumb:SetShown(scrolls)
+		if scrolls then
+			self.thumb:ClearAllPoints()
+			local top = PANEL_INSET + room * above / content
+			self.thumb:SetPoint("TOPRIGHT", self, "TOPRIGHT", -(ROW_INSET - THUMB_WIDTH) / 2, -top)
+			self.thumb:SetHeight(math.max(room * (y - PANEL_INSET) / content, LINE_HEIGHT))
+		end
+	end
+end
+
+-- A notch of the wheel up (delta 1) or down (-1); a sub-menu off a row that moved closes.
+function Panel:Scroll(delta)
+	local before = self.scroll
+	self.scroll = (self.scroll or 1) - delta * SCROLL_STEP
+	self:Layout()
+	if self.scroll ~= before and self.menu then
+		self.menu:CloseFrom(self.depth + 1)
 	end
 end
 
@@ -828,8 +961,10 @@ local menus = {}
           name = ADDON_NAME .. "Menu",  -- named, so Escape closes it
           build = BuildMainEntries,     -- returns the menu's entries
           flyouts = FLYOUTS,            -- flyouts[key]() returns a sub-menu's entries
-          afterChange = ns.RefreshSettings, -- after every row click and button click
-          fallback = nil,               -- optional { LeftButton = fn }: when no row's click matches
+          afterChange = function() ns.RefreshSettings() end, -- after every row click and button click;
+                                        -- a function, because Options-Kit defines ns.RefreshSettings
+                                        -- and loads after this file: ns.RefreshSettings here is nil
+          fallback = nil,               -- optional { RightButton = fn }: when no row's click matches
           publish = nil,                -- false: don't set ns.ShowMenu and the rest
       })
 
@@ -941,12 +1076,12 @@ function Kit.CreateDropdownMenu(name)
 		end
 		shown.entries, shown.onClose = list, onClose
 		kitMenu:Show(anchor, "hover")
-		-- A dropdown's list hangs straight under its field, or over it, not off a corner.
+		-- A dropdown's list hangs straight under its field, or over it, MENU_GAP off it, not off a corner.
 		frame:ClearAllPoints()
 		if upward then
-			frame:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 0)
+			frame:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, MENU_GAP)
 		else
-			frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, 0)
+			frame:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -MENU_GAP)
 		end
 	end
 
@@ -1088,6 +1223,10 @@ function Menu:Show(anchor, how, flyoutKey)
 	if not reopen then
 		state.closeDelay = HOVER_CLOSE_DELAY
 		state.open = {}
+		-- A long list opens at its top.
+		for _, panel in ipairs(self.panels) do
+			panel.scroll, panel.shownFor = 1, nil
+		end
 	end
 	state.anchor = anchor
 	state.idle = 0
@@ -1178,6 +1317,9 @@ function Menu:Render()
 			return
 		end
 		local panel = self:Panel(depth)
+		if panel.shownFor ~= key then
+			panel.scroll, panel.shownFor = 1, key
+		end
 		panel.tooltipAnchor = main.tooltipAnchor
 		panel:Render(entries, context)
 		PlaceFlyout(panel, row, self.state.openLeft)
@@ -1186,13 +1328,12 @@ function Menu:Render()
 	end
 end
 
--- Every row click and button click ends here: the add-on's afterChange, or a redraw.
+-- Every row click and button click ends here: the add-on's afterChange, then a redraw.
 function Menu:AfterChange()
 	if self.spec.afterChange then
 		self.spec.afterChange()
-	else
-		self:Refresh()
 	end
+	self:Refresh()
 end
 
 function Menu:IsCursorOver()
@@ -1238,16 +1379,24 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    Both ways, from one place: an action entry names its click ("RightButton",
-    "ShiftLeftButton"), the row draws that click's name on its right, and the
-    button's OnClick lands here, which runs the main entry whose click matches.
-    With no match: the add-on's fallback for that click, if it gave one; else a
-    Left-Click opens and holds the menu, and Shift + Middle-Click opens options.
-    True when the click did something.
+    Left-Click toggles the menu in every add-on: it holds a menu that hover
+    opened, and closes one it already holds. Any other click runs the main
+    entry that names it (the add-on's one kept click, a Right-Click: Style Guide
+    → MINIMAP MENU → Button Clicks), else the add-on's fallback for it; a click
+    with no job does nothing. True when the click did something.
 ]]
 function Menu:HandleClick(anchor, button)
 	if not ns.db then
 		return false
+	end
+	if button == "LeftButton" then
+		local state = self.state
+		if self:IsShown() and state.anchor == anchor and state.closeDelay == CLICK_CLOSE_DELAY then
+			self:Hide()
+		else
+			self:Show(anchor, "click")
+		end
+		return true
 	end
 	local key = (IsShiftKeyDown() and "Shift" or "") .. button
 	for _, entry in ipairs(self.spec.build(self) or {}) do
@@ -1264,15 +1413,6 @@ function Menu:HandleClick(anchor, button)
 	if fallback then
 		fallback(anchor)
 		self:AfterChange()
-		return true
-	end
-	if key == "LeftButton" then
-		self:Show(anchor, "click")
-		return true
-	end
-	if key == "ShiftMiddleButton" and ns.OpenOptionsPanel then
-		self:Hide()
-		ns:OpenOptionsPanel()
 		return true
 	end
 	return false
@@ -1292,21 +1432,52 @@ function Kit.WindowTitle(title)
 end
 
 --[[
-    The header of a window drawn on the plate (Buff Duty): the title on the
-    left and the game's close button on the right, both EDGE in from the
-    plate's edge. onClose replaces the button's own click, which would hide a
-    protected parent. Returns the title's font string and the button; the
-    window lays out its own body under them, HEADER_HEIGHT down.
+    A window drawn on the plate (Style Guide → WINDOWS) is laid out as a menu
+    is, by the same numbers, so every window spaces alike. Its y runs down from
+    the window's top, negative, as SetPoint takes it.
+
+      the title          its text WINDOW_EDGE in from the top and left, the close button
+                         (WINDOW_HEADER_HEIGHT square) WINDOW_EDGE in from the right, on its line
+      the body           from WINDOW_BODY_TOP: right under the title's line and the
+                         SPACE.NEAR a row holds under its text
+      every line         a ROW_HEIGHT row (Kit.AddWindowRow), its highlight across the
+                         window ROW_INSET in from each side, its text TEXT_INSET in from that
+      between groups     nothing: groups sit edge to edge, and every line under a
+                         heading sits WINDOW_LINE_INDENT in from it
+      the foot           the Options line right under the body, no spacer or separator
+                         (Kit.PlaceOptionsLine)
+      the bottom         WINDOW_EDGE under the last text (Kit.WindowHeight), as on every side
+
+    Its height is what it holds, never rounded up, so no filler lands between
+    its rows; its width is a multiple of 16 (Kit.WindowWidth).
 ]]
 Kit.WINDOW_EDGE = EDGE
 Kit.WINDOW_HEADER_HEIGHT = SPACE.GROUP
+Kit.WINDOW_BODY_TOP = EDGE + LINE_HEIGHT + SPACE.NEAR
+Kit.WINDOW_SPACER = SPACE.GROUP
+Kit.WINDOW_LINE_INDENT = SPACE.LINE
+Kit.WINDOW_ROW_INSET = ROW_INSET
+Kit.WINDOW_TEXT_INSET = TEXT_INSET
+Kit.ROW_HEIGHT = LINE_HEIGHT + 2 * SPACE.NEAR
+local WINDOW_STEP = 16
+local WINDOW_MIN_WIDTH = 200 -- The maintainer's number (Style Guide → WINDOWS)
+
+--[[
+    The header of a window drawn on the plate (Buff Duty): the title's text
+    EDGE in from the top and left, as every other side's text is, and the
+    game's close button EDGE in from the right, centered on the title's line.
+    onClose replaces the button's own click, which would hide a protected
+    parent. Returns the title's font string and the button; the body starts
+    WINDOW_BODY_TOP down.
+]]
 function Kit.AddWindowHeader(frame, title, onClose)
 	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	text:SetPoint("LEFT", frame, "TOPLEFT", EDGE, -(EDGE + Kit.WINDOW_HEADER_HEIGHT / 2))
+	text:SetPoint("TOPLEFT", frame, "TOPLEFT", EDGE, -EDGE)
+	text:SetHeight(LINE_HEIGHT)
 	text:SetText(Kit.WindowTitle(title))
 	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 	close:SetSize(Kit.WINDOW_HEADER_HEIGHT, Kit.WINDOW_HEADER_HEIGHT)
-	close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -EDGE, -EDGE)
+	close:SetPoint("RIGHT", frame, "TOPRIGHT", -EDGE, -(EDGE + LINE_HEIGHT / 2))
 	if onClose then
 		close:SetScript("OnClick", onClose)
 	end
@@ -1314,45 +1485,133 @@ function Kit.AddWindowHeader(frame, title, onClose)
 end
 
 --[[
-    A window's Options line (Buff Duty's footer): a separator, then a row in
-    the menu's own font, blue, with the sub-menu arrow. Hovering it or a click
-    opens the flyout beside it, overlapping the window as any sub-menu
-    overlaps its menu (Kit.CreateMenu's "line"). flyout() returns the
-    entries; afterChange runs after every row click there. Returns the line's
-    button and its separator, for the window to place under its body, the
-    separator SPACE.NEAR above the line; size the button to the window's inner
-    width and the menu's row height (Kit.ROW_HEIGHT).
+    Opens a kit menu off a window's row as a "line" flyout, overlapping the
+    window's edge by FLYOUT_OVERLAP, and keeps the row lit while it's open, as
+    a menu row keeps its highlight while its sub-menu is open. For a window
+    whose rows share one menu (Currency Replenish's amounts): set what the
+    menu shows, then call this from the row's OnEnter and OnClick.
 ]]
-Kit.ROW_HEIGHT = LINE_HEIGHT + 2 * SPACE.LINE
-function Kit.AddOptionsLine(frame, label, flyout, afterChange)
-	local separator = frame:CreateTexture(nil, "ARTWORK")
-	separator:SetHeight(1)
-	local red, green, blue = RGB("SEPARATOR")
-	separator:SetColorTexture(red, green, blue, SEPARATOR_ALPHA)
-
-	local line = CreateFrame("Button", nil, frame)
-	line:SetHeight(Kit.ROW_HEIGHT)
-	line:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-	local text = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	text:SetPoint("LEFT", TEXT_INSET, 0)
-	text:SetText(Kit.Color("INFO", label))
-	local arrow = line:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	arrow:SetPoint("RIGHT", -TEXT_INSET, 0)
-	arrow:SetText(Kit.SUBMENU_ARROW)
-	local highlight = line:CreateTexture(nil, "HIGHLIGHT")
-	highlight:SetAllPoints()
-	red, green, blue = RGB("TITLE")
-	highlight:SetColorTexture(red, green, blue, HIGHLIGHT_ALPHA)
-
-	local menu = Kit.CreateMenu({ publish = false, build = flyout, afterChange = afterChange })
-	local function Open(self)
-		menu:Show(self, "line")
+function Kit.OpenRowMenu(row, menu)
+	local held = menu.heldRow
+	if held and held ~= row then
+		held:UnlockHighlight()
 	end
-	line:SetScript("OnEnter", Open)
-	line:SetScript("OnClick", Open)
-	line.menu = menu
-	line.window = frame
-	return line, separator
+	menu.heldRow = nil
+	menu:Show(row, "line")
+	if not menu:IsShown() then
+		return
+	end
+	menu.heldRow = row
+	row:LockHighlight()
+	if not menu.unlocksRow then
+		menu.unlocksRow = true
+		menu.frame:HookScript("OnHide", function()
+			if menu.heldRow then
+				menu.heldRow:UnlockHighlight()
+				menu.heldRow = nil
+			end
+		end)
+	end
+end
+
+--[[
+    A line of a window's body (Style Guide → WINDOWS): a ROW_HEIGHT row in the
+    menus' font, row.left at its left and row.right at its right. With a
+    flyout, the row carries the sub-menu arrow in its own column (row.right
+    ends where it begins), lights across its whole width under the cursor,
+    and hovering anywhere on it or a click opens the flyout (Kit.OpenRowMenu).
+    flyout is a function returning the entries, on a menu of the row's own
+    (row.menu, afterChange after every click there), or a kit menu several
+    rows share. Without one, it's a plain line: no arrow, no highlight, and
+    the mouse passes through to the window. Place it with Kit.PlaceWindowRow.
+    Nothing clickable sits on a row with a flyout: a button that belongs to it
+    goes on a plain row under it (Style Guide → MENUS → Sub-menus).
+]]
+function Kit.AddWindowRow(frame, flyout, afterChange)
+	local row = CreateFrame("Button", nil, frame)
+	row:SetHeight(Kit.ROW_HEIGHT)
+	row.window = frame
+	row.left = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	row.left:SetPoint("LEFT", TEXT_INSET, 0)
+	row.left:SetJustifyH("LEFT")
+	row.left:SetWordWrap(false)
+	row.arrow = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	row.arrow:SetPoint("RIGHT", -TEXT_INSET, 0)
+	row.arrow:SetText(Kit.SUBMENU_ARROW)
+	row.right = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	row.right:SetJustifyH("RIGHT")
+	row.right:SetWordWrap(false)
+	row.highlight = row:CreateTexture(nil, "HIGHLIGHT")
+	row.highlight:SetAllPoints()
+	local red, green, blue = RGB("TITLE")
+	row.highlight:SetColorTexture(red, green, blue, HIGHLIGHT_ALPHA)
+
+	if not flyout then
+		row.arrow:Hide()
+		row.highlight:Hide()
+		row.right:SetPoint("RIGHT", -TEXT_INSET, 0)
+		row:EnableMouse(false)
+		return row
+	end
+	row.right:SetPoint("RIGHT", row.arrow, "LEFT", -ARROW_GAP, 0)
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	if type(flyout) == "function" then
+		row.menu = Kit.CreateMenu({ publish = false, build = flyout, afterChange = afterChange })
+	else
+		row.menu = flyout
+	end
+	local function Open(self)
+		Kit.OpenRowMenu(self, self.menu)
+	end
+	row:SetScript("OnEnter", Open)
+	row:SetScript("OnClick", Open)
+	return row
+end
+
+-- Sets a window's row across the window, its top at y. Returns the y under it.
+function Kit.PlaceWindowRow(row, y)
+	row:ClearAllPoints()
+	row:SetPoint("TOPLEFT", row.window, "TOPLEFT", ROW_INSET, y)
+	row:SetPoint("TOPRIGHT", row.window, "TOPRIGHT", -ROW_INSET, y)
+	return y - row:GetHeight()
+end
+
+--[[
+    A window's Options line (Buff Duty's footer): a window row with the label
+    blue and the arrow, its flyout opening beside the window (Kit.AddWindowRow).
+    Kit.PlaceOptionsLine places it under the body.
+]]
+function Kit.AddOptionsLine(frame, label, flyout, afterChange)
+	local line = Kit.AddWindowRow(frame, flyout, afterChange)
+	line.left:SetText(Kit.Color("INFO", label))
+	return line
+end
+
+--[[
+    The window's foot under y, the bottom of its body (a row's bottom edge, or
+    a button's): the Options line right under it, with no spacer or separator,
+    so the window stays short. Returns the y under the line, for
+    Kit.WindowHeight.
+]]
+function Kit.PlaceOptionsLine(line, y)
+	return Kit.PlaceWindowRow(line, y)
+end
+
+--[[
+    A window's height from y, the bottom of the last thing it shows: EDGE
+    under the last text, as on every side. A row already holds SPACE.NEAR
+    under its text, so a window ending on a row (the Options line) adds
+    PANEL_INSET; one ending on bare text (Buff Duty's key hint) adds EDGE.
+    Never rounded: rounding would put filler between its rows.
+]]
+function Kit.WindowHeight(y, endsOnText)
+	return -y + (endsOnText and EDGE or PANEL_INSET)
+end
+
+-- A window's width around the widest thing its body holds: EDGE each side, a multiple of 16, at least 200.
+function Kit.WindowWidth(inner)
+	local width = math.max(inner + 2 * EDGE, WINDOW_MIN_WIDTH)
+	return math.ceil(width / WINDOW_STEP) * WINDOW_STEP
 end
 
 --------------------------------------------------------------------------------
@@ -1449,7 +1708,8 @@ end
       })
 
     toggle.name and desc are the feature's Enable option, its tooltip. label
-    replaces Toggle (Open). click names the button click that does the same.
+    replaces Toggle (Open). click is the button's kept click that does the same
+    (RightButton), named gray on the row's right.
     With on and confirm, turning it off asks confirm first.
 ]]
 function Kit.FeatureBlock(entries, block)
@@ -1513,14 +1773,13 @@ function Kit.List(entries, rows, max)
 	end
 end
 
--- The Options footer: a spacer, a separator, and the action row naming Shift + Middle-Click.
+-- The Options footer: a spacer, a separator, and the Options action row. It has no button click.
 function Kit.OptionsRow(entries, label)
 	entries[#entries + 1] = { kind = "spacer" }
 	entries[#entries + 1] = { kind = "separator" }
 	entries[#entries + 1] = {
 		kind = "action",
 		left = label,
-		click = "ShiftMiddleButton",
 		closes = true,
 		onClick = function()
 			if ns.OpenOptionsPanel then

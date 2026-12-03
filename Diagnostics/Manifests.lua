@@ -9,14 +9,8 @@ local GetClientHeader = ns.GetDiagnosticClientHeader
 --------------------------------------------------------------------------------
 
 --[[
-	Existence and shape checks only: read-only, no side effects, no protected
-	calls. One row per API Water Dispenser calls or guards, wherever it lives,
-	plus the readers the shared Diagnostics framework itself calls.
-
-	The tooltip hooks take the modern path wherever TooltipDataProcessor exists
-	and the fallback path elsewhere, so one half of each pair failing is the
-	report working: the pair is what tells a bug report which branch that client
-	took. The Inventory Tooltips report names the path each hook took.
+	Existence and shape checks only: no side effects, no protected calls. Each
+	tooltip hook has a modern and a fallback row; one of a pair failing is expected.
 ]]
 ns.DIAGNOSTIC_API_CHECKS = {
 	-- { label, testFunction }
@@ -196,9 +190,22 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	{
-		"GameTooltip:SetBagItem (fallback bag tooltip path)",
+		"GameTooltip:SetBagItem (fallback bag tooltip path; the lockbox check on every client)",
 		function()
 			return type(GameTooltip) == "table" and type(GameTooltip.SetBagItem) == "function"
+		end,
+	},
+	-- Offer Lockboxes to Rogues: without LOCKED no bag slot matches and no lockbox is offered.
+	{
+		"TRADE_ENCHANT_SLOT",
+		function()
+			return type(TRADE_ENCHANT_SLOT) == "number"
+		end,
+	},
+	{
+		"LOCKED",
+		function()
+			return type(LOCKED) == "string"
 		end,
 	},
 	{
@@ -393,13 +400,7 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(MAX_CHARACTER_MACROS) == "number"
 		end,
 	},
-	--[[
-		The mini-map menu's reads (Features/Minimap-Menu.lua and Menu-Kit.lua): the
-		cursor position that keeps it open while hovered, the tooltip and quality
-		color an item row shows, the Escape list it joins, and the Shift key the
-		button's Shift + Middle-Click reads. Without the cursor read the menu
-		closes the moment it opens.
-	]]
+	-- The mini-map menu's reads (Minimap-Menu.lua, Menu-Kit.lua); without GetCursorPosition it closes as it opens.
 	{
 		"GetCursorPosition",
 		function()
@@ -431,9 +432,8 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	--[[
-		Validate Data's extra reads and its tooltip pair. One a client lacks leaves
-		its columns blank; the tooltip text needs either both C_TooltipInfo getters
-		or the hidden scan tooltip, picked by ns.GetTooltipLines.
+		Validate Data's reads: a missing one blanks its columns. Tooltip text needs
+		both C_TooltipInfo getters or the scan tooltip (ns.GetTooltipLines picks).
 	]]
 	{
 		"C_Item.GetItemSpell",
@@ -533,7 +533,6 @@ local function YesNo(value)
 	return value and "yes" or "no"
 end
 
--- The configured item keys in the order the fill reports them: built-ins first, then user items by key.
 local function ConfiguredKeys()
 	local keys = {}
 	local items = ns.db and ns.db.profile.Items
@@ -561,10 +560,8 @@ local function ConfiguredKeys()
 end
 
 --[[
-	Every carried slot holding a collection item or a configured user item, read
-	straight from the bags. Never through ns.ScanInventory: it moves the baseline
-	the fill compares against, so the next bag update would read no change and
-	skip its refill.
+	Never through ns.ScanInventory: it moves the fill's baseline, so the next bag
+	update would read no change and skip its refill.
 ]]
 local function ReadTrackedBags()
 	local items, order = {}, {}
@@ -778,6 +775,83 @@ local function AppendFillState(lines)
 		.. (#state.ConjureWatch > 0 and table.concat(state.ConjureWatch, ", ") or "none")
 end
 
+--[[
+	The fill's LOCKED test (IsLockedBagItem, Features/Dispenser.lua) on a tooltip of
+	its own: the fill reads its lines by global name, so sharing it would redirect them.
+]]
+local LOCKBOX_SCAN_TOOLTIP_NAME = "WaterDispenserDiagnosticsLockboxTooltip"
+local lockboxScanTooltip
+
+local function ReadsLocked(bag, slot)
+	if not lockboxScanTooltip then
+		lockboxScanTooltip = CreateFrame("GameTooltip", LOCKBOX_SCAN_TOOLTIP_NAME, nil, "GameTooltipTemplate")
+	end
+	lockboxScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+	lockboxScanTooltip:ClearLines()
+	lockboxScanTooltip:SetBagItem(bag, slot)
+	local locked = false
+	for index = 2, lockboxScanTooltip:NumLines() do
+		local line = _G[LOCKBOX_SCAN_TOOLTIP_NAME .. "TextLeft" .. index]
+		if line and line:GetText() == LOCKED then
+			locked = true
+			break
+		end
+	end
+	lockboxScanTooltip:Hide()
+	return locked
+end
+
+--[[
+	"My rogue friend got no lockbox". The offer runs once per trade inside a fill
+	pass, so a stood-down fill offers none until Fill is pressed; whether it already
+	ran isn't readable here.
+]]
+local function AppendLockbox(lines, trade)
+	local db = ns.db and ns.db.profile or {}
+	lines[#lines + 1] = string.format(
+		"Lockbox for rogues: LockboxForRogues=%s Dispense=%s",
+		tostring(db.LockboxForRogues),
+		tostring(db.Dispense)
+	)
+	local slotIndex = TRADE_ENCHANT_SLOT or 7
+	if trade.Active then
+		lines[#lines + 1] = string.format(
+			"  partner is a rogue: %s (captured class %s)",
+			YesNo(trade.Class == "ROGUE"),
+			tostring(trade.Class)
+		)
+		local link = GetTradePlayerItemLink(slotIndex)
+		lines[#lines + 1] = string.format(
+			"  Will not be traded slot %d: %s",
+			slotIndex,
+			link and (Plain(link) .. " (taken, so no lockbox goes in)") or "(empty)"
+		)
+	else
+		lines[#lines + 1] = string.format("  Will not be traded slot %d: (no active trade window)", slotIndex)
+	end
+	lines[#lines + 1] = string.format("  Locked tooltip text: %s", Plain(LOCKED or "MISSING"))
+
+	local found = {}
+	for bag = BACKPACK_CONTAINER, ns.LAST_BAG_INDEX do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+			local info = C_Container.GetContainerItemInfo(bag, slot)
+			if info and ReadsLocked(bag, slot) then
+				found[#found + 1] = string.format(
+					"%d:%d %s %s x%d%s",
+					bag,
+					slot,
+					tostring(info.itemID),
+					Plain(C_Item.GetItemInfo(info.itemID) or "(not loaded)"),
+					info.stackCount or 0,
+					info.isLocked and " (slot locked, skipped)" or ""
+				)
+			end
+		end
+	end
+	lines[#lines + 1] = "  bag slots reading Locked (the first unlocked one goes in): "
+		.. (#found > 0 and table.concat(found, "; ") or "none")
+end
+
 local function AppendItems(lines, trade)
 	local items = ns.db and ns.db.profile.Items
 	if not items then
@@ -852,10 +926,7 @@ local function AppendBags(lines, trade)
 		lines[#lines + 1] = "    " .. table.concat(slots, ", ")
 	end
 
-	--[[
-		The fill's rank choice, from the bags above: ranks usable at the level limit,
-		best first, or the lowest-level rank held when none is (UsableRankEntries).
-	]]
+	-- Mirrors the fill's rank choice (UsableRankEntries): usable ranks best first, else the lowest held.
 	local levelLimit = trade.Active and trade.Level or ((UnitLevel("player") or 0) + 10)
 	lines[#lines + 1] = string.format("Ranks for level %d%s:", levelLimit, trade.Active and "" or " (your level + 10)")
 	for _, key in ipairs(ns.BUILTIN_ORDER) do
@@ -895,11 +966,7 @@ local function AppendBags(lines, trade)
 	end
 end
 
---[[
-	The state behind "I opened a trade and nothing went in": every gate the
-	automatic fill reads, the partner, the fill's own brakes, each item's
-	settings and what the bags actually hold. Reads only.
-]]
+-- "I opened a trade and nothing went in". Reads only.
 function ns:BuildTradeFillReport()
 	local lines = { GetClientHeader(), "" }
 	local trade = ns.State.Trade
@@ -911,6 +978,8 @@ function ns:BuildTradeFillReport()
 	lines[#lines + 1] = ""
 	AppendFillState(lines)
 	lines[#lines + 1] = ""
+	AppendLockbox(lines, trade)
+	lines[#lines + 1] = ""
 	AppendItems(lines, trade)
 	lines[#lines + 1] = ""
 	AppendBags(lines, trade)
@@ -921,12 +990,7 @@ end
 -- Conjure & Restack
 --------------------------------------------------------------------------------
 
---[[
-	Manifests name spell tables by their dotted path on ns
-	("COLLECTIONS.MageWater.Spells") rather than holding them, so a table this
-	client's data folder never built resolves to nil and is reported instead of
-	erroring.
-]]
+-- By path, not by reference, so a table this client's data never built reports as missing instead of erroring.
 local function ResolveTable(path)
 	local value = ns
 	for key in path:gmatch("[^.]+") do
@@ -938,11 +1002,7 @@ local function ResolveTable(path)
 	return type(value) == "table" and value or nil
 end
 
---[[
-	The spell tables the add-on reads, named by their path on ns so no spell ID
-	lives in this file: each built-in collection's Spells ([spellId] = rank), then
-	the Improved Healthstone talent, an array ranked by position (IdFrom = "value").
-]]
+-- Collection Spells are [spellId] = rank; the talent table is an array ranked by position (IdFrom = "value").
 ns.DIAGNOSTIC_SPELLS = {}
 for _, key in ipairs(ns.BUILTIN_ORDER) do
 	ns.DIAGNOSTIC_SPELLS[#ns.DIAGNOSTIC_SPELLS + 1] = { Label = key, Path = "COLLECTIONS." .. key .. ".Spells" }
@@ -950,7 +1010,6 @@ end
 ns.DIAGNOSTIC_SPELLS[#ns.DIAGNOSTIC_SPELLS + 1] =
 	{ Label = "Improved Healthstone", Path = "HEALTHSTONE_TALENT_SPELLS", IdFrom = "value" }
 
--- Every rank in each spell table, lowest first, by the add-on's own test for "known".
 local function AppendSpells(lines)
 	lines[#lines + 1] = "Spells (known = ns.IsSpellLearned, the add-on's own test):"
 	for _, entry in ipairs(ns.DIAGNOSTIC_SPELLS) do
@@ -1095,11 +1154,7 @@ local function AppendRestack(lines, trade)
 	lines[#lines + 1] = "  skipped: " .. (#skipped > 0 and table.concat(skipped, "; ") or "none")
 end
 
---[[
-	The state behind "the conjure buttons never show" and "my water never got
-	combined": every gate on each, the rank each button would cast, every spell
-	rank known, and the partial stacks a restack would and wouldn't touch.
-]]
+-- "The conjure buttons never show" and "my water never got combined". Reads only.
 function ns:BuildConjureRestackReport()
 	local lines = { GetClientHeader(), "" }
 	local trade = ns.State.Trade
@@ -1116,10 +1171,9 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	The state behind "the - Dispenser macro is empty, missing or out of date":
-	the switch, the macro as it stands, the character's macro slots, and what the
-	add-on would write now. Building that body scans the bags, so it is skipped
-	while a trade is open, where the fill is comparing against that scan.
+	"The - Dispenser macro is empty, missing or out of date". Building the would-be
+	body scans the bags, so it is skipped while a trade is open: the fill compares
+	against that scan.
 ]]
 function ns:BuildAnnouncementReport()
 	local lines = { GetClientHeader(), "" }
@@ -1207,13 +1261,9 @@ local function ItemCounts(offer)
 end
 
 --[[
-	The state behind "a tooltip isn't listing what I or a groupmate has to give":
-	both tooltip switches, the hooks, the add-on channel, and every name the
-	channel has heard beside every name on the roster. A sender with no roster
-	match is the silent failure: their list arrived under a spelling the tooltip
-	never looks up. Prints groupmates' names on purpose, since that mismatch only
-	shows with both spellings side by side; the panel's review-before-pasting hint
-	says so.
+	"A tooltip isn't listing what I or a groupmate has to give". A sender with no
+	roster match arrived under a spelling the tooltip never looks up, which only
+	shows side by side, so groupmates' names are printed on purpose.
 ]]
 function ns:BuildInventoryTooltipsReport()
 	local lines = { GetClientHeader(), "" }
@@ -1318,15 +1368,6 @@ end
 -- Name Lookups
 --------------------------------------------------------------------------------
 
---[[
-	Every game record the add-on names by ID, for the Localization tab's Game
-	Names report: { constant, kind, id, lookup, request }. lookup is the exact
-	call the add-on's features make and returns the client's name, or nil while
-	the client has none; request asks the client for a record that loads late.
-	Built from the data, so a new collection or rank is checked with nothing
-	added here. The player's own Dispensed Items are named in the Trade & Fill
-	report's item list.
-]]
 local function SortedKeys(values)
 	local keys = {}
 	for key in pairs(values or {}) do
@@ -1336,6 +1377,11 @@ local function SortedKeys(values)
 	return keys
 end
 
+--[[
+	For the Game Names report: { constant, kind, id, lookup, request }. lookup is the
+	exact call the features make, nil while the client has no name; request asks for
+	a record that loads late.
+]]
 ns.DIAGNOSTIC_NAME_LOOKUPS = {}
 
 local function AddLookup(constant, kind, id, lookup, request)
@@ -1399,18 +1445,24 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	One entry per data file, and one report row per entry on the Data tab. Each
-	entry's label is the table-name part of its file name, so ns.DataSourceFileName
-	can name the file this client's folder built. Each source names the static
-	table on ns and its kind. Ids are reached through rowId(key, row) over the
-	table's pairs, or through collect(tbl) for a table not keyed by the id it
-	holds, which returns { id, key, row } entries. dataColumns carries the shipped
-	row's own values as { header, getter(key, row) }, so the export sets what the
-	file says beside what the client says.
-
-	COLLECTIONS nests one Items and one Spells table per built-in collection, so
-	both of its sources walk the nesting and carry the collection key along.
+	One entry per data file; its label is the table-name part of the file name, which
+	ns.DataSourceFileName depends on. Ids come from rowId(key, row) over pairs, or
+	collect(tbl) returning { id, key, row } for a table not keyed by id.
 ]]
+local function NameItemCollector(collections)
+	local entries = {}
+	for key, collection in pairs(collections) do
+		if type(collection) == "table" and type(collection.NameItemId) == "number" then
+			entries[#entries + 1] = { id = collection.NameItemId, key = key, row = collection }
+		end
+	end
+	return entries
+end
+
+local function LabelItem()
+	return "yes"
+end
+
 local function CollectionCollector(field)
 	return function(collections)
 		local entries = {}
@@ -1453,6 +1505,15 @@ ns.DIAGNOSTIC_DATA_SOURCES = {
 					{ "DATA_RANK", RowField(1) },
 					{ "DATA_USE_LEVEL", RowField(2) },
 					{ "DATA_HEAL", RowField(3) },
+				},
+			},
+			{
+				table = "COLLECTIONS",
+				kind = "item",
+				collect = NameItemCollector,
+				dataColumns = {
+					{ "DATA_COLLECTION", KeyValue },
+					{ "DATA_LABEL_ITEM", LabelItem },
 				},
 			},
 			{

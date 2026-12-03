@@ -1,194 +1,83 @@
 local _, ns = ...
 
---------------------------------------------------------------------------------
--- Built-in Collections
---------------------------------------------------------------------------------
-
---[[
-	Copied from Data/TBC/Collections.lua. Unvalidated: no MoP Classic TOC ships
-	yet.
-]]
-
---[[
-	Each collection: Items[itemId] = {rank, level [, heal]}, Spells[spellId] = rank.
-	  rank   in-collection tier (1 = lowest); horizontal variants share a rank.
-	  level  player level required to use it. Authoritative — GetItemInfo's
-			 itemMinLevel is 0 or stale for some conjured items.
-	  heal   healthstone only; amount restored (informational).
-]]
+-- [collectionKey] = { NameItemId = itemId, Items = { [itemId] = { Rank, Use Level, Heal } }, Spells = { [spellId] = Rank } }
 ns.COLLECTIONS = {
 	MageWater = {
-		--[[
-
-		SELECT 
-			CONCAT('	[', entry, '] = {', spell_rank, ', ', req_level, '}, -- ', item_name) AS lua_array_output
-		FROM (
-			SELECT 
-				it.entry AS entry,
-				ROW_NUMBER() OVER(ORDER BY it.RequiredLevel ASC) AS spell_rank,
-				it.RequiredLevel AS req_level,
-				it.name AS item_name
-			FROM item_template it
-			JOIN spell_template st ON st.EffectItemType1 = it.entry
-			WHERE 
-				st.SpellName = 'Conjure Water' 
-				AND st.Effect1 = 24
-		) AS base_data
-		ORDER BY req_level ASC;
-
-		]]
-		-- [itemId] = {rank, level}, -- item name
-		Items = {
-			[5350] = { 1, 1 }, -- Conjured Water
-			[2288] = { 2, 5 }, -- Conjured Fresh Water
-			[2136] = { 3, 15 }, -- Conjured Purified Water
-			[3772] = { 4, 25 }, -- Conjured Spring Water
-			[8077] = { 5, 35 }, -- Conjured Mineral Water
-			[8078] = { 6, 45 }, -- Conjured Sparkling Water
-			[8079] = { 7, 55 }, -- Conjured Crystal Water
-			[30703] = { 8, 60 }, -- Conjured Mountain Spring Water
-			[22018] = { 9, 65 }, -- Conjured Glacier Water
-		},
-		-- [spellId] = rank, -- spell name (rank)
-		Spells = {
-			[5504] = 1, -- Conjure Water (Rank 1)
-			[5505] = 2, -- Conjure Water (Rank 2)
-			[5506] = 3, -- Conjure Water (Rank 3)
-			[6127] = 4, -- Conjure Water (Rank 4)
-			[10138] = 5, -- Conjure Water (Rank 5)
-			[10139] = 6, -- Conjure Water (Rank 6)
-			[10140] = 7, -- Conjure Water (Rank 7)
-			[37420] = 8, -- Conjure Water (Rank 8)
-			[27090] = 9, -- Conjure Water (Rank 9)
-		},
+		-- [itemId] = { Rank, Use Level }, -- Item Name
+		Items = {},
+		-- [spellId] = Rank, -- Spell Name
+		Spells = {},
 	},
 	MageFood = {
-		--[[
-
-		SELECT 
-			CONCAT('	[', entry, '] = {', spell_rank, ', ', req_level, '}, -- ', item_name) AS lua_array_output
-		FROM (
-			SELECT 
-				it.entry AS entry,
-				ROW_NUMBER() OVER(ORDER BY it.RequiredLevel ASC) AS spell_rank,
-				it.RequiredLevel AS req_level,
-				it.name AS item_name
-			FROM item_template it
-			WHERE EXISTS (
-				SELECT 1 
-				FROM spell_template st 
-				WHERE st.EffectItemType1 = it.entry 
-				  AND st.SpellName = 'Conjure Food' 
-				  AND st.Effect1 = 24
-			)
-		) AS base_data
-		ORDER BY req_level ASC;
-
-		]]
-		-- [itemId] = {rank, level}, -- item name
+		-- [itemId] = { Rank, Use Level }, -- Item Name
 		Items = {
-			[5349] = { 1, 1 }, -- Conjured Muffin
-			[1113] = { 2, 5 }, -- Conjured Bread
-			[1114] = { 3, 15 }, -- Conjured Rye
-			[1487] = { 4, 25 }, -- Conjured Pumpernickel
-			[8075] = { 5, 35 }, -- Conjured Sourdough
-			[8076] = { 6, 45 }, -- Conjured Sweet Roll
-			[22895] = { 7, 55 }, -- Conjured Cinnamon Roll
-			[22019] = { 8, 65 }, -- Conjured Croissant
+			[65500] = { 1, 34 }, -- Conjured Mana Cookie
+			[65515] = { 2, 44 }, -- Conjured Mana Brownie
+			[65516] = { 3, 54 }, -- Conjured Mana Cupcake
+			[65517] = { 4, 64 }, -- Conjured Mana Lollipop
+			[34062] = { 5, 65 }, -- Conjured Mana Biscuit
+			[43518] = { 6, 74 }, -- Conjured Mana Pie
+			[43523] = { 7, 80 }, -- Conjured Mana Strudel
+			[65499] = { 8, 85 }, -- Conjured Mana Cake
+			[80610] = { 9, 90 }, -- Conjured Mana Pudding
+			[80618] = { 9, 90 }, -- Conjured Mana Buns
 		},
-		-- [spellId] = rank, -- spell name (rank)
+		-- [spellId] = Rank, -- Spell Name
 		Spells = {
-			[587] = 1, -- Conjure Food (Rank 1)
-			[597] = 2, -- Conjure Food (Rank 2)
-			[990] = 3, -- Conjure Food (Rank 3)
-			[6129] = 4, -- Conjure Food (Rank 4)
-			[10144] = 5, -- Conjure Food (Rank 5)
-			[10145] = 6, -- Conjure Food (Rank 6)
-			[28612] = 7, -- Conjure Food (Rank 7)
-			[33717] = 8, -- Conjure Food (Rank 8)
+			[42955] = 9, -- Conjure Refreshment
 		},
 	},
 	WarlockHealthstone = {
-		--[[
-
-		SELECT 
-			CONCAT('	[', entry, '] = {', item_rank, ', ', req_level, ', ', heal_amount, '}, -- ', item_name, ' (', heal_amount, ')') AS lua_array_output
-		FROM (
-			SELECT 
-				it.entry AS entry,
-				DENSE_RANK() OVER(ORDER BY it.RequiredLevel ASC) AS item_rank,
-				it.RequiredLevel AS req_level,
-				it.name AS item_name,
-				(st.EffectBasePoints1 + 1) AS heal_amount
-			FROM item_template it
-			JOIN spell_template st ON st.Id = COALESCE(
-				NULLIF(it.spellid_1, 0), 
-				NULLIF(it.spellid_2, 0), 
-				NULLIF(it.spellid_3, 0), 
-				NULLIF(it.spellid_4, 0), 
-				NULLIF(it.spellid_5, 0)
-			)
-			WHERE 
-				it.name LIKE '%Healthstone%' 
-				AND it.class = 0 
-				AND it.entry != 30347 -- Explicitly ignores Alexander's Test Healthstone
-		) AS base_data
-		ORDER BY req_level ASC, heal_amount ASC;
-
-		]]
-		-- [itemId] = {rank, level, heal}, -- item name (heal)
+		NameItemId = 5512, -- Healthstone
+		-- [itemId] = { Rank, Use Level, Heal }, -- Item Name (Heal)
 		Items = {
-			[5512] = { 1, 1, 100 }, -- Minor Healthstone (100)
-			[19004] = { 1, 1, 110 }, -- Minor Healthstone (110)
-			[19005] = { 1, 1, 120 }, -- Minor Healthstone (120)
-			[5511] = { 2, 12, 250 }, -- Lesser Healthstone (250)
-			[19006] = { 2, 12, 275 }, -- Lesser Healthstone (275)
-			[19007] = { 2, 12, 300 }, -- Lesser Healthstone (300)
-			[5509] = { 3, 24, 500 }, -- Healthstone (500)
-			[19008] = { 3, 24, 550 }, -- Healthstone (550)
-			[19009] = { 3, 24, 600 }, -- Healthstone (600)
-			[5510] = { 4, 36, 800 }, -- Greater Healthstone (800)
-			[19010] = { 4, 36, 880 }, -- Greater Healthstone (880)
-			[19011] = { 4, 36, 960 }, -- Greater Healthstone (960)
-			[9421] = { 5, 48, 1200 }, -- Major Healthstone (1200)
-			[19012] = { 5, 48, 1320 }, -- Major Healthstone (1320)
-			[19013] = { 5, 48, 1440 }, -- Major Healthstone (1440)
-			[22103] = { 6, 60, 2080 }, -- Master Healthstone (2080)
-			[22104] = { 6, 60, 2288 }, -- Master Healthstone (2288)
-			[22105] = { 6, 60, 2496 }, -- Master Healthstone (2496)
-			[36889] = { 7, 63, 3500 }, -- Demonic Healthstone (3500)
-			[36890] = { 7, 63, 3850 }, -- Demonic Healthstone (3850)
-			[36891] = { 7, 63, 4200 }, -- Demonic Healthstone (4200)
-			[36892] = { 8, 69, 4280 }, -- Fel Healthstone (4280)
-			[36893] = { 8, 69, 4708 }, -- Fel Healthstone (4708)
-			[36894] = { 8, 69, 5136 }, -- Fel Healthstone (5136)
+			[5512] = { 1, 1, 20 }, -- Healthstone (20%)
 		},
-		-- [spellId] = rank, -- spell name (rank)
+		-- [spellId] = Rank, -- Spell Name
 		Spells = {
-			[6201] = 1, -- Create Healthstone (Rank 1)
-			[6202] = 2, -- Create Healthstone (Rank 2)
-			[5699] = 3, -- Create Healthstone (Rank 3)
-			[11729] = 4, -- Create Healthstone (Rank 4)
-			[11730] = 5, -- Create Healthstone (Rank 5)
-			[27230] = 6, -- Create Healthstone (Rank 6)
-			[47871] = 7, -- Create Healthstone (Rank 7)
-			[47878] = 8, -- Create Healthstone (Rank 8)
+			[6201] = 1, -- Create Healthstone
 		},
 	},
 }
 
---------------------------------------------------------------------------------
--- Improved Healthstone
---------------------------------------------------------------------------------
+-- spellId, -- Spell Name (Rank)
+ns.HEALTHSTONE_TALENT_SPELLS = {}
 
 --[[
-	The talent's two ranks, as the passive spells they grant, ascending. The highest
-	one the warlock knows is their rank.
+How We Got the Data
 
-	Before Wrath, a stone made at 0, 1 and 2 points was three different unique items,
-	so a raid could carry one of each at once. Which rank a warlock took is therefore
-	something the raid coordinates around, which is why the tooltip states it even
-	when they are carrying nothing. It is also why each rank in ns.COLLECTIONS has
-	three entries with the same rank and level but 10% apart on heal.
+Last Validated
+	2026-12-02, wago.tools, MoP Classic 5.5.4.71089
+
+Notes
+	- Every row matches MoP Classic's own spell and item tables (wago.tools below), but nobody has checked them in game yet, so MoP players can report what's wrong.
+	- Mages on this client have no Conjure Water or Conjure Food. One Conjure Refreshment (42955) makes a single item that restores both health and mana, and which item depends on the mage's level: the spell runs a hidden per-level spell that conjures it (92739 Cookie, 92799 Brownie, 92802 Cupcake, 92805 Lollipop, 74625 Pie, 42956 Strudel, 92727 Cake, 116130 Pudding).
+	- The refreshments sit in MageFood rather than MageWater because they feed every class, and MageFood's default counts (Data/Default-Settings.lua) already give one stack to every class but mages. MageWater is declared empty, so it adds no conjure button and holds nothing to hand out.
+	- Rank is the refreshment's tier by use level, 1 the lowest, so trades pick the best one the partner can use. Conjure Refreshment carries the top rank (9), so a conjure during a trade watches for Pudding and Buns, the level-90 items; a mage below 90 who conjures mid-trade gets an item the watch misses, so it isn't placed in the window by the cast.
+	- Use Level is the item's RequiredLevel on this client.
+	- Items the refreshment table hands out are included because they trade like the rest: 80618 Conjured Mana Buns (table at 90, spell 116136, sharing Pudding's rank), 34062 Conjured Mana Biscuit (the old table, at 65, spell 43988). Strudel and Cake come from both the spell and the table (92822 and 92826).
+	- Warlocks make one Healthstone (5512) with Create Healthstone (6201), which runs 23517 to conjure it. There are no ranks, so it is its own NameItemId. Its Heal is 20 because the stone restores 20% of maximum health (spell 6262), not a flat amount; only Diagnostic Tools reads it.
+	- HEALTHSTONE_TALENT_SPELLS is empty: this client has no Improved Healthstone talent, so a warlock's group tooltip shows no talent row.
+	- Left out: Conjure Mana Gem (759, 119316), whose gems are the mage's own and bind on pickup; Create Soulwell (29893) and Conjure Refreshment Table (43987), which summon something the group clicks rather than conjuring into the caster's bags; and Conjure Food 8736, which no class learns.
+	- Items left out: the older conjured waters (5350, 2288, 2136, 3772, 8077, 8078, 8079, 30703, 22018), conjured foods (5349, 1113, 1114, 1487, 8075, 8076, 22895, 22019) and healthstones (5509, 5510, 5511, 9421, 19004 to 19013, 22103 to 22105, 36889 to 36894) still sit in this client's item table, but no spell a mage or warlock learns makes them, and QuestieDB lists no drop, vendor or quest for any of them, so they are likely unobtainable. 3249 Conjured test Item and 30347 Test Healthstone are test items.
+
+SQL (CMaNGOS)
+	TODO: Add SQL Query
+
+Wowhead
+	None.
+
+wago.tools
+	https://wago.tools/db2/SpellName?build=5.5.4.71089
+	https://wago.tools/db2/Spell?build=5.5.4.71089
+	https://wago.tools/db2/SpellEffect?build=5.5.4.71089
+	https://wago.tools/db2/SpellLevels?build=5.5.4.71089
+	https://wago.tools/db2/SkillLineAbility?build=5.5.4.71089
+	https://wago.tools/db2/Item?build=5.5.4.71089
+	https://wago.tools/db2/ItemSparse?build=5.5.4.71089
+	https://wago.tools/db2/ItemEffect?build=5.5.4.71089
+
+QuestieDB
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/MoP/mopItemDB.lua
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/src/corrections/MoP/mopItemFixes.lua
 ]]
-ns.HEALTHSTONE_TALENT_SPELLS = { 18692, 18693 }

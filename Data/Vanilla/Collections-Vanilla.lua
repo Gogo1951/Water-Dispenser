@@ -4,7 +4,7 @@ if ns.IS_DISCOVERY then
 	return
 end
 
--- [collectionKey] = { Items = { [itemId] = { Rank, Use Level, Heal } }, Spells = { [spellId] = Rank } }
+-- [collectionKey] = { NameItemId = itemId, Items = { [itemId] = { Rank, Use Level, Heal } }, Spells = { [spellId] = Rank } }
 ns.COLLECTIONS = {
 	MageWater = {
 		-- [itemId] = { Rank, Use Level }, -- Item Name
@@ -51,6 +51,7 @@ ns.COLLECTIONS = {
 		},
 	},
 	WarlockHealthstone = {
+		NameItemId = 5509, -- Healthstone
 		-- [itemId] = { Rank, Use Level, Heal }, -- Item Name (Heal)
 		Items = {
 			[5512] = { 1, 1, 100 }, -- Minor Healthstone (100)
@@ -90,7 +91,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Classic Era 1.15.9.70003
+	2026-12-02, wago.tools, Classic Era 1.15.9.70576
 
 Notes
 	- Season of Discovery realms build Data/Discovery/'s copy instead, so this file returns before declaring anything there.
@@ -98,6 +99,7 @@ Notes
 	- Rank is an item's tier within its collection, 1 the lowest. A spell's rank is the rank of the items it makes, which is how Features/Utilities.lua pairs each conjure spell with its items (SPELL_TO_ITEMS). Items sharing a rank are one tier, like the three healthstones made at each rank.
 	- Use Level is the level a player needs to use the item, as its tooltip states. Trades and the conjure buttons (Features/Conjure-Buttons.lua) read it to pick the best rank the partner can use. It's stored rather than read from C_Item.GetItemInfo, whose minimum level comes back 0 or stale for some conjured items.
 	- Heal, on healthstones only, is the health the stone restores, as its tooltip states. Only Diagnostic Tools reads it.
+	- NameItemId names the item whose client name labels a collection in the options and the mini-map menu (GetItemConfigNameItemId in Features/Utilities.lua). The warlock entry uses the plain Healthstone (5509), not the rank-1 Minor Healthstone, since it covers every rank. A collection without one is labelled by its rank-1 item, unless Features/Utilities.lua gives it a translated name.
 	- Each healthstone rank has three items: the stones a warlock makes with 0, 1 and 2 points in Improved Healthstone. They share rank and use level, and each point adds 10% to the heal.
 	- HEALTHSTONE_TALENT_SPELLS holds Improved Healthstone's two ranks, as the passive spells the talent grants, lowest first. The highest one a warlock knows is the rank they took (HealthstoneTalentRank in Features/Group-Spares.lua).
 	- On this client the stones made at 0, 1 and 2 points are three different unique items, so a raid can carry one of each at once and coordinates around which rank each warlock took. That's why the player tooltip states a warlock's rank even when they carry no stone.
@@ -177,12 +179,14 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellLevels?build=1.15.9.70003
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70003
-	https://wago.tools/db2/Item?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.70576
+	https://wago.tools/db2/Spell?build=1.15.9.70576
+	https://wago.tools/db2/SpellEffect?build=1.15.9.70576
+	https://wago.tools/db2/SpellLevels?build=1.15.9.70576
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70576
+	https://wago.tools/db2/Item?build=1.15.9.70576
+	https://wago.tools/db2/ItemSparse?build=1.15.9.70576
+	https://wago.tools/db2/ItemEffect?build=1.15.9.70576
 
 QuestieDB
 	None.

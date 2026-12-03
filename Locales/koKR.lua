@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "불러오는 중: ID %d"
+L["LOADING_ITEM"] = "불러오는 중: ID %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -125,8 +125,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "%s 생성: 알고 있는 가장 낮은 등급
 L["MENU_ON"] = "켜짐"
 L["MENU_OFF"] = "꺼짐"
 L["MENU_TOGGLE"] = "켜기/끄기"
-L["MENU_CLICK_LEFT"] = "좌클릭"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Shift + 가운데 클릭"
 L["MENU_OPTIONS"] = "Water Dispenser 설정"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "외 %d개"
@@ -170,8 +168,10 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "이 애드온의 설정 창을 엽니다."
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "분배"
 L["OPTIONS_DISPENSE_MASTER"] = "분배 활성화"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] = "거래가 열리면 설정에 따라 거래 창을 자동으로 채웁니다."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "누가 무엇을 받는지, 그리고 가방에 어떻게 들어가는지."
 L["OPTIONS_DISPENSE_SOLO"] = "모르는 사람에게 사용"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"파티나 공격대에 속하지 않은 사람과 거래할 때 거래 창을 자동으로 채웁니다."
@@ -191,12 +191,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "거래 옆에 창조 버튼 표시"
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"거래 창 채우기 아래에 거래 상대가 자기 레벨에서 사용할 수 있는 물, 음식, 생명석을 창조하는 버튼을 추가합니다. 만든 것은 열린 거래에 바로 들어갑니다."
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "수량이 부족할 때 경고 사용"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "도적에게 자물쇠 상자 제공"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	'도적과 거래할 때 가방에 있는 잠긴 자물쇠 상자를 "이 아이템은 거래되지 않음" 칸에 넣어, 거래 중에 도적이 자물쇠를 열 수 있게 합니다. 상자는 가방을 떠나지 않습니다.'
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "수량이 부족할 때 알림 사용"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"설정해 둔 아이템이 가방에 정한 수량만큼 없을 때 대화창에 알림을 출력합니다."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "예시: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "예시"
 
 L["OPTIONS_COMBAT_HEADER"] = "전투"
 L["OPTIONS_COMBAT_DESC"] =
@@ -225,6 +228,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "창조된 음식"
 
 L["TAB_DISPENSED_ITEMS"] = "분배 아이템"
 L["OPTIONS_ITEMS_DESC"] =

@@ -4,19 +4,9 @@ local _, ns = ...
 -- Session Ledger
 --------------------------------------------------------------------------------
 
---[[
-	How much of each configured item every trade partner has already been given,
-	and the per-trade latch that keeps the "they have had their share" notice to a
-	single line.
-
-	Runtime only and deliberately never saved, so a reload or a logout starts
-	everyone's budget over. That is the whole definition of "session" here.
-]]
-
--- sessionGiven[configKey][partnerKey] = items handed over so far this session.
+-- Never saved: a reload starts every budget over, which is what "session" means.
 local sessionGiven = {}
 
--- Items whose session cap has already been reported this trade, so the notice is said once and not once per bag update.
 local capNoticed = {}
 
 --------------------------------------------------------------------------------
@@ -58,13 +48,7 @@ function ns.CreditSession(configKey, partnerKey, count)
 	perPlayer[partnerKey] = (perPlayer[partnerKey] or 0) + count
 end
 
---[[
-	Forgets what everyone has already been given of an item, so a limit changed
-	part-way through a session is measured from now rather than against giving that
-	happened under the old number. Without it, raising Maximum per Player from 2 to
-	10 hands over nothing until the next reload, which reads as the setting being
-	ignored. Passing nil clears every item.
-]]
+-- Without it a raised Maximum per Player hands over nothing until a reload. nil clears every item.
 function ns.ResetSessionLedger(configKey)
 	if configKey == nil then
 		wipe(sessionGiven)
@@ -77,11 +61,7 @@ end
 -- Cap Notice Latch
 --------------------------------------------------------------------------------
 
---[[
-	True the first time an item's cap notice is claimed this trade and false every
-	time after, so the caller can latch on the claim itself rather than testing and
-	setting a flag it does not own.
-]]
+-- True only the first time per item per trade, so the notice isn't repeated on every bag update.
 function ns.ClaimSessionCapNotice(configKey)
 	if capNoticed[configKey] then
 		return false
@@ -90,7 +70,6 @@ function ns.ClaimSessionCapNotice(configKey)
 	return true
 end
 
--- Cleared on TRADE_SHOW: the latch is per trade, where the ledger above is per session.
 function ns.ResetSessionCapNotices()
 	wipe(capNoticed)
 end

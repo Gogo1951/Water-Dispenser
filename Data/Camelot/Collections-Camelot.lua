@@ -1,6 +1,6 @@
 local _, ns = ...
 
--- [collectionKey] = { Items = { [itemId] = { Rank, Use Level, Heal } }, Spells = { [spellId] = Rank } }
+-- [collectionKey] = { NameItemId = itemId, Items = { [itemId] = { Rank, Use Level, Heal } }, Spells = { [spellId] = Rank } }
 ns.COLLECTIONS = {
 	MageWater = {
 		-- [itemId] = { Rank, Use Level }, -- Item Name
@@ -49,6 +49,7 @@ ns.COLLECTIONS = {
 		},
 	},
 	WarlockHealthstone = {
+		NameItemId = 5509, -- Healthstone
 		-- [itemId] = { Rank, Use Level, Heal }, -- Item Name (Heal)
 		Items = {
 			[5512] = { 1, 1, 120 }, -- Minor Healthstone (120)
@@ -88,7 +89,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70425
+	2026-12-02, wago.tools, WoW Forever 1.60.1.71139
 
 Notes
 	- This file started as a copy of Data/Vanilla/'s, the rows the Forever client loaded before it had a folder of its own.
@@ -96,6 +97,7 @@ Notes
 	- Rank is an item's tier within its collection, 1 the lowest. A spell's rank is the rank of the items it makes, which is how Features/Utilities.lua pairs each conjure spell with its items (SPELL_TO_ITEMS). Items sharing a rank are one tier, like the three healthstones made at each rank.
 	- Use Level is the level a player needs to use the item, as its tooltip states. Trades and the conjure buttons (Features/Conjure-Buttons.lua) read it to pick the best rank the partner can use. It's stored rather than read from C_Item.GetItemInfo, whose minimum level comes back 0 or stale for some conjured items.
 	- Heal, on healthstones only, is the health the stone restores, as its tooltip states. Only Diagnostic Tools reads it.
+	- NameItemId names the item whose client name labels a collection in the options and the mini-map menu (GetItemConfigNameItemId in Features/Utilities.lua). The warlock entry uses the plain Healthstone (5509), not the rank-1 Minor Healthstone, since it covers every rank. A collection without one is labelled by its rank-1 item, unless Features/Utilities.lua gives it a translated name.
 	- Mountain Spring Water (231778) and the Conjure Water spell that makes it (468766) were added from wago.tools' tables for build 1.60.1.70291, not from a Validate Data run. Their IDs look like Season of Discovery's, but the Validate Data run on 1.60.1.70425 reported both OK, so they belong on this client. They're rank 8 because the water restores more than rank 7's Conjured Crystal Water at the same use level.
 	- Each healthstone rank has three items: the stones a warlock makes with 0, 1 and 2 points in Improved Healthstone, sharing rank and use level. On this client the 0-point stone restores as much as the 2-point one, more than the 1-point stone, as their tooltips state, so the 0-point stones' Heal is the client's figure rather than the query's.
 	- HEALTHSTONE_TALENT_SPELLS holds Improved Healthstone's two ranks, as the passive spells the talent grants, lowest first. The highest one a warlock knows is the rank they took (HealthstoneTalentRank in Features/Group-Spares.lua).
@@ -175,14 +177,15 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.60.1.70425
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70425
-	https://wago.tools/db2/SpellLevels?build=1.60.1.70425
-	https://wago.tools/db2/SkillLineAbility?build=1.60.1.70425
-	https://wago.tools/db2/Item?build=1.60.1.70425
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70425
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.70425
-	https://wago.tools/db2/ItemEffect?build=1.60.1.70425
+	https://wago.tools/db2/SpellName?build=1.60.1.71139
+	https://wago.tools/db2/Spell?build=1.60.1.71139
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71139
+	https://wago.tools/db2/SpellLevels?build=1.60.1.71139
+	https://wago.tools/db2/SkillLineAbility?build=1.60.1.71139
+	https://wago.tools/db2/Item?build=1.60.1.71139
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71139
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71139
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71139
 
 QuestieDB
 	None.

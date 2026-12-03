@@ -17,7 +17,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
-L["ITEM_LOADING"] = "Loading ID: %d"
+L["LOADING_ITEM"] = "Loading ID: %d"
 
 --------------------------------------------------------------------------------
 -- Chat Messages
@@ -120,8 +120,6 @@ L["TRADE_CONJURE_MAKES_LOWEST"] = "Makes %s, the lowest rank you know."
 L["MENU_ON"] = "On"
 L["MENU_OFF"] = "Off"
 L["MENU_TOGGLE"] = "Toggle"
-L["MENU_CLICK_LEFT"] = "Left-Click"
-L["MENU_CLICK_SHIFT_MIDDLE"] = "Shift + Middle-Click"
 L["MENU_OPTIONS"] = "Water Dispenser Options"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "%d more"
@@ -164,8 +162,10 @@ L["OPTIONS_COMMAND_DESCRIPTION"] = "Opens the Options Interface for this add-on.
 -- Names the panel and the mini-map menu's Dispense block.
 L["TAB_DISPENSE"] = "Dispense"
 L["OPTIONS_DISPENSE_MASTER"] = "Enable Dispense"
--- Also the panel's intro line, the General panel's Features switch tooltip and the mini-map menu's Dispense description.
+-- Also the General panel's Features switch tooltip and the mini-map menu's Dispense description.
 L["OPTIONS_DISPENSE_MASTER_DESC"] = "Automatically fills the trade window when a trade opens, based on your settings."
+-- The Dispense panel's intro line.
+L["OPTIONS_DISPENSE_DESCRIPTION"] = "Who gets what, and how it lands in their bags."
 L["OPTIONS_DISPENSE_SOLO"] = "Enable for Strangers"
 L["OPTIONS_DISPENSE_SOLO_DESC"] =
 	"Fills the trade window automatically when trading with someone who is not in your party or raid."
@@ -176,7 +176,7 @@ L["OPTIONS_DISPENSE_RAID_DESC"] = "Fills the trade window automatically when tra
 -- The label says what it does; the tooltip only covers why it is needed and when it stands down.
 L["OPTIONS_RESTACK"] = "Combine Partial Stacks After a Trade"
 L["OPTIONS_RESTACK_DESC"] =
-	"Conjured water and food land in a new bag slot every cast and the game never puts them back together, so Water Dispenser merges them once, just after a trade window closes. It never merges at any other time, in combat, or while you're holding something on your cursor."
+	"Conjured water and food land in a new bag slot every cast, and the game never puts them back together, so Water Dispenser merges them once, just after a trade window closes. It never merges at any other time, in combat, or while you're holding something on your cursor."
 L["OPTIONS_HOLD_MASTER_LOOT"] = "Hold Back While You're Master Looter"
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_HOLD_MASTER_LOOT_DESC"] =
@@ -185,12 +185,15 @@ L["OPTIONS_CONJURE_BUTTONS"] = "Show Conjure Buttons Beside Trades"
 -- "Fill Trade Window" must match BUTTON_FILL.
 L["OPTIONS_CONJURE_BUTTONS_DESC"] =
 	"Adds buttons under Fill Trade Window that conjure water, food, or a healthstone your trade partner can use at their level. What you make goes straight into the open trade."
-L["OPTIONS_MISSING_STACK_WARNINGS"] = "Enable Warnings When You Run Short"
+L["OPTIONS_LOCKBOX_FOR_ROGUES"] = "Offer Lockboxes to Rogues"
+L["OPTIONS_LOCKBOX_FOR_ROGUES_DESCRIPTION"] =
+	"Puts a locked lockbox from your bags in the Will not be traded slot when you trade a rogue, so they can pick it during the trade. It never leaves your bags."
+L["OPTIONS_MISSING_STACK_WARNINGS"] = "Enable Notifications When You Run Short"
 L["OPTIONS_MISSING_STACK_WARNINGS_DESC"] =
 	"Prints a note in your chat frame when your bags don't hold enough of an item you've set up to give the amount you set."
 
--- The silver line under a setting that shows the exact chat line it prints; %s is that line.
-L["SAMPLE_EXAMPLE"] = "Example: %s"
+-- The silver label over the exact chat line a setting prints, on a line of its own, with no colon.
+L["SAMPLE_EXAMPLE"] = "Example"
 
 L["OPTIONS_COMBAT_HEADER"] = "Combat"
 L["OPTIONS_COMBAT_DESC"] = "WoW blocks add-ons from moving items into a trade during combat."
@@ -217,6 +220,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 --------------------------------------------------------------------------------
 -- Options — Dispensed Items
 --------------------------------------------------------------------------------
+
+-- The Dispensed Items entry for every rank of a mage's conjured food; the game has no item by this name.
+L["COLLECTION_NAME_MAGE_FOOD"] = "Conjured Food"
 
 L["TAB_DISPENSED_ITEMS"] = "Dispensed Items"
 L["OPTIONS_ITEMS_DESC"] =
