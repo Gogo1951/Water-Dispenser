@@ -10,14 +10,19 @@ ns.State = {
 	Trade = {
 		Active = false,
 		Class = nil,
-		-- Display name, gendered for the partner.
+		-- The partner's class as the client names it, gendered for them, for display.
 		ClassName = nil,
 		Level = nil,
 		Party = false,
+		-- Whether the partner shares the player's guild, for items gated to guildies.
 		Guild = false,
 		-- Captured at TRADE_SHOW: UnitName("NPC") is gone by the time the trade closes.
 		Partner = nil,
-		-- The status line's inputs: Note is trade-wide, HoldReasons and ShortNotes the last pass's per-item notes.
+		--[[
+			Feed the trade panel's status line. Note is a trade-wide reason (dispensing
+			off, the window just cleared); HoldReasons and ShortNotes are the last fill
+			pass's per-item hold-backs, keyed by config key; Status is the line shown.
+		]]
 		Note = nil,
 		HoldReasons = {},
 		ShortNotes = {},
@@ -93,7 +98,7 @@ end
 
 eventFrame:SetScript("OnEvent", function(_, event, ...)
 	-- The boolean first, so the tap costs nothing while logging is off.
-	if ns.diagnostics and ns.diagnostics.logging then
+	if ns.diagnostics.logging then
 		ns:LogEvent(event, ...)
 	end
 	local handlers = eventHandlers[event]
@@ -176,9 +181,46 @@ local function PruneOtherClientCharacters()
 	end
 end
 
+--[[
+	MIGRATION (remove after 2027-01-10): before Send Messages In, the announcement
+	macro always spoke the client's language. A profile with the macro on keeps
+	announcing in that language: it gets the client's locale as its message language
+	and, where no text was saved, that language's default. Reads the raw saved table
+	before AceDB fills in defaults; runs once per account, so a later pick of English sticks.
+]]
+local function MigrateMessageLanguage()
+	local sv = _G[ns.SAVED_VARIABLES_NAME]
+	if type(sv) ~= "table" or sv.messageLanguageMigrated then
+		return
+	end
+	local locale = GetLocale()
+	if locale == ns.DEFAULT_MESSAGE_LANGUAGE or not ns.GetMessageLanguageInfo(locale) then
+		return
+	end
+	for _, profile in pairs(type(sv.profiles) == "table" and sv.profiles or {}) do
+		if type(profile) == "table" and profile.messageLanguage == nil then
+			local announcements = profile.Announcements
+			if type(announcements) ~= "table" then
+				announcements = {}
+				profile.Announcements = announcements
+			end
+			-- The macro ships on, so an unsaved switch is on.
+			if announcements.Enabled ~= false then
+				profile.messageLanguage = locale
+				if announcements.Message == nil then
+					announcements.Message = ns.GetDefaultAnnouncement(locale)
+				end
+			end
+		end
+	end
+end
+
 local function SetupDatabase()
+	MigrateMessageLanguage()
 	ns.db = LibStub("AceDB-3.0"):New(ns.SAVED_VARIABLES_NAME, ns.DATABASE_DEFAULTS, true)
 	PruneOtherClientCharacters()
+	-- MIGRATION (remove after 2027-01-10): stamps the account so MigrateMessageLanguage runs once, fresh installs included.
+	ns.db.sv.messageLanguageMigrated = true
 
 	ns.RefreshCollectionMeta()
 
@@ -193,7 +235,10 @@ function ns:ApplyProfile()
 	-- The conjure buttons are shown and hidden imperatively, so they would keep the old profile's switches mid-trade.
 	ns.RefreshConjureButtons()
 
-	-- LibDBIcon keeps writing to the old profile's minimap table until re-pointed.
+	--[[
+		The button's table moved with the profile, so re-point LibDBIcon at the new
+		one; without this it keeps writing to the old profile's table until a reload.
+	]]
 	ns:ApplyMinimapButton()
 
 	-- Every panel and the open menu read the profile; they would otherwise show the old profile's values.
@@ -233,7 +278,11 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	if ns.InitRestacker then
 		ns.InitRestacker()
 	end
-	-- A frame later, so the hook wraps every other add-on's login hooks and our line lands after theirs.
+	--[[
+		Tooltip hooks last, and a frame later still. PLAYER_LOGIN means every add-on is
+		loaded; the extra tick lets their own login setup finish, so our secure hook
+		wraps the outermost layer they installed and our line is added after theirs.
+	]]
 	if ns.SetupItemTooltips then
 		C_Timer.After(0, ns.SetupItemTooltips)
 	end

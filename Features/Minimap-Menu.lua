@@ -55,7 +55,13 @@ end
 -- Dispense Report
 --------------------------------------------------------------------------------
 
--- The macro's entries without the reserve subtracted, so a mage holding less than they keep still sees it.
+--[[
+	What the player is carrying to give: the same entries as the announcement
+	macro, counted without the reserve, so a mage holding less water than they
+	keep still sees it listed. The count shows only on an item set to include it.
+	Left out while Dispense is off or nothing is carried, which the snapshot
+	already returns as empty.
+]]
 local function AddDispenseReport(entries)
 	local carried = ns.BuildAnnouncementSnapshot(true)
 	if #carried == 0 then

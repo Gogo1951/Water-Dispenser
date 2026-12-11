@@ -41,17 +41,17 @@ L["CHAT_MISSING_STACK"] = "Не хватает:"
 	Player they have reached.
 ]]
 L["CHAT_PLAYER_CAP_REACHED"] =
-	"%s не добавлено: игрок %s уже получил от вас %d. Счет начинается заново, когда вы выходите из игры или перезагружаете интерфейс."
+	"%s не добавлено. Игрок %s уже получил от вас %d. Счет начинается заново, когда вы выходите из игры или перезагружаете интерфейс."
 -- %s is the item's name; the first %d is the amount that could not be split off, the second the item's full stack size.
 L["CHAT_SPLIT_NEEDS_FULL_STACK"] =
-	"%s не добавлено: игра не смогла отделить %d от стопки. Укажите количество, равное полной стопке (%d), чтобы передать предмет."
+	"%s не добавлено. Игра не смогла отделить %d от стопки. Укажите количество, равное полной стопке (%d), чтобы передать предмет."
 -- %s is the player's class name. "Dispensed Items" must match TAB_DISPENSED_ITEMS.
 L["CHAT_NONE_ACTIVE_FOR_CLASS"] =
 	"Нет предметов для раздачи, пока вы играете за класс %s. Откройте Настройки > Модификации > Water Dispenser > Раздаваемые предметы, чтобы включить предметы для этого класса."
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["CHAT_MACRO_DELETED"] = 'Макрос анонса "- Dispenser" удален.'
 L["CHAT_MACRO_FULL"] =
-	"Не удалось создать макрос анонса: все персональные слоты для макросов заняты."
+	"Не удалось создать макрос анонса. Все персональные слоты для макросов заняты."
 
 --------------------------------------------------------------------------------
 -- Player Tooltips
@@ -81,11 +81,11 @@ L["BUTTON_FILL"] = "Заполнить окно обмена"
 	window's contents, each FORMAT_ITEM_COUNT, joined like the announcement's list.
 	In the rest, %s is an item or collection name unless noted.
 ]]
-L["TRADE_STATUS_ADDED"] = "Добавлено: %s."
+L["TRADE_STATUS_ADDED"] = "Добавлено %s."
 -- %d is how many short.
-L["TRADE_STATUS_SHORT"] = "Не хватает %d шт. (%s): в сумках недостаточно."
+L["TRADE_STATUS_SHORT"] = "Не хватает %d шт. (%s). В сумках недостаточно."
 L["TRADE_STATUS_SHORT_RESERVE"] =
-	"Не хватает %d шт. (%s): остальное держит ваш резерв."
+	"Не хватает %d шт. (%s). Остальное держит ваш резерв."
 L["TRADE_STATUS_DISPENSE_OFF"] =
 	"Раздача отключена. Заполнить окно обмена по-прежнему добавляет ваши обычные количества."
 L["TRADE_STATUS_OFF_STRANGERS"] =
@@ -97,17 +97,20 @@ L["TRADE_STATUS_OFF_RAID"] =
 L["TRADE_STATUS_MASTER_LOOT"] =
 	"Отложено, пока вы ответственный за добычу. Заполнить окно обмена по-прежнему добавляет ваши обычные количества."
 -- The first %s is the partner's class name.
-L["TRADE_STATUS_ZERO"] = "Для класса %s задано 0: %s."
+L["TRADE_STATUS_ZERO"] = "Для класса %s задано 0, поэтому %s не выдается."
 L["TRADE_STATUS_INSTANCE_ONLY"] = "%s выдается только в подземельях."
 L["TRADE_STATUS_GUILD_ONLY"] = "%s выдается только вашей гильдии."
 -- The partner's name, then the rank they can't use yet and its level.
 L["TRADE_STATUS_LEVEL"] = "%s не может использовать %s до %d-го уровня."
 -- The partner's name first.
-L["TRADE_STATUS_TOO_LOW"] = "%s: слишком низкий уровень для %s."
+L["TRADE_STATUS_TOO_LOW"] = "У игрока %s слишком низкий уровень для %s."
 -- The partner's name first.
-L["TRADE_STATUS_CAPPED"] = "%s: достигнут ваш максимум на игрока для %s."
-L["TRADE_STATUS_NONE_HELD"] = "Нечего раздать: %s."
+L["TRADE_STATUS_CAPPED"] = "Игрок %s уже получил от вас максимум для %s."
+L["TRADE_STATUS_NONE_HELD"] = "Нечего раздать (%s)."
 L["TRADE_STATUS_CLEARED"] = "Очищено."
+-- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
+L["TRADE_STATUS_PARTNER_ADDED"] =
+	"Игрок %s добавил предмет, поэтому ваши предметы убраны из обмена. Заполнить окно обмена вернет их обратно."
 --[[
 	A conjure button's tooltip, under the spell's name. MAKES: the item it makes,
 	then the trade partner's name and level. LOWEST, when no rank fits the partner:
@@ -131,18 +134,19 @@ L["MENU_OFF"] = "Выкл."
 L["MENU_TOGGLE"] = "Переключить"
 L["MENU_OPTIONS"] = "Настройки Water Dispenser"
 -- %d is how many rows a long list leaves out.
-L["MENU_MORE"] = "Еще: %d"
+L["MENU_MORE"] = "Еще %d"
 L["MENU_MORE_FEATURES"] = "Другие функции"
--- The More Features row's count of its switches, read together as "2 On, 1 Off".
-L["MENU_FEATURE_COUNT_ON"] = "Вкл.: %d"
-L["MENU_FEATURE_COUNT_OFF"] = "Выкл.: %d"
+-- The More Features row's count of its switches, Off first, then a bar, then On: "1 Off | 2 On".
+L["MENU_FEATURE_COUNT_ON"] = "%d вкл."
+L["MENU_FEATURE_COUNT_OFF"] = "%d выкл."
 --[[
 	More Features rows, each a feature's name: its switch's caption without
-	Enable. The third reuses TAB_INVENTORY_TOOLTIPS. "Open Trade!" names the
-	header TOOLTIP_OPEN_TRADE puts in player tooltips.
+	Enable. "Open Trade!" names the header TOOLTIP_OPEN_TRADE puts in player
+	tooltips.
 ]]
 L["FEATURE_ANNOUNCEMENT_MACRO"] = "Макрос анонса"
 L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '"Кидайте обмен!" в подсказках игроков'
+L["FEATURE_BAG_ITEM_TOOLTIPS"] = "Подсказки предметов в сумках"
 -- Heads the menu section listing what the player can give right now.
 L["MINIMAP_DISPENSE_REPORT"] = "Отчет о раздаче"
 
@@ -158,6 +162,7 @@ L["OPTIONS_WELCOME_MESSAGE_DESC"] =
 	"Выводит однострочное приветствие в чат при загрузке Water Dispenser."
 L["OPTIONS_MINIMAP"] = "Включить кнопку у миникарты"
 L["OPTIONS_MINIMAP_DESC"] = "Показывает кнопку Water Dispenser у миникарты."
+L["OPTIONS_RESET"] = "Сбросить"
 
 L["OPTIONS_FEATURES_HEADER"] = "Возможности"
 
@@ -228,7 +233,7 @@ L["OPTIONS_TOOLTIPS_DESC"] =
 L["OPTIONS_SHOW_INVENTORY"] = 'Включить "Кидайте обмен!" в подсказках игроков'
 L["OPTIONS_SHOW_INVENTORY_DESC"] =
 	"Добавляет блок Water Dispenser в подсказки игроков со списком того, что они настроили для раздачи, и сколько они готовы отдать. Ваш собственный список показывается всегда, в группе вы или нет."
-L["OPTIONS_BAG_TOOLTIPS"] = "Включить подсказки с запасами"
+L["OPTIONS_BAG_TOOLTIPS"] = "Включить подсказки предметов в сумках"
 L["OPTIONS_BAG_TOOLTIPS_DESC"] =
 	"Добавляет строку Water Dispenser в подсказку предмета в сумке, когда этот предмет настроен для раздачи, чтобы вы сразу видели, что аддон отдаст."
 L["OPTIONS_SHARE_INVENTORY"] = "Делиться своими запасами"
@@ -243,6 +248,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 L["COLLECTION_NAME_MAGE_FOOD"] = "Сотворенная еда"
 
 L["TAB_DISPENSED_ITEMS"] = "Раздаваемые предметы"
+-- Both %s are TAB_DISPENSE; the first is drawn gold.
+L["OPTIONS_ITEMS_DISPENSE_OFF"] =
+	"%s отключена, поэтому эти настройки не используются. Ее переключатель находится на странице %s."
 L["OPTIONS_ITEMS_DESC"] =
 	"Укажите, сколько каждого предмета раздавать. Количество считается в отдельных предметах, поэтому 20 воды означают 20 воды, а 1 зелье означает 1 зелье. При необходимости стопка делится до точного количества."
 -- "Add an Item" must match OPTIONS_ADD_ITEM.
@@ -257,7 +265,7 @@ L["OPTIONS_ITEMS_EMPTY"] =
 L["OPTIONS_ITEM_STATUS_OTHER_CLASS"] =
 	"Не раздается, пока вы играете за класс %s. Отметьте %s в разделе %s."
 L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
-	"Пока ничего не раздается: все количества равны 0. Введите число в поле %s, чтобы начать."
+	"Пока ничего не раздается. Все количества равны 0. Введите число в поле %s, чтобы начать."
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Количество"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
@@ -270,7 +278,7 @@ L["OPTIONS_ITEM_EVERYONE_DESC"] =
 L["OPTIONS_ITEM_APPLY"] = "Применить"
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] =
-	"Это больше, чем вы можете дать этого предмета. Максимум: %d."
+	"Это больше, чем вы можете дать этого предмета. Максимум %d."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "Введите количество предметов."
 L["OPTIONS_ITEM_SETTINGS"] = "Настройки предмета"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "Выдавать"
@@ -340,8 +348,25 @@ L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Нечего анонсировать, пока Включить раздачу отключено. Включите это в Water Dispenser > Раздача."
 
--- Macro message template (%s is the item list) and the connector before the last list entry, which the trade status line's list uses too.
-L["ANNOUNCEMENTS_BODY"] = "У меня есть %s. Кидайте обмен!"
+-- The announcement composer: the language the macro is written in, the box, its tokens and its Reset.
+L["SEND_MESSAGES_IN"] = "Язык сообщений"
+L["SEND_MESSAGES_IN_DESC"] =
+	"Задает язык, на котором написан макрос анонса. При выборе другого языка подставляется его текст по умолчанию, если вы не написали свой."
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE"] = "Сообщение"
+-- TRANSLATORS: keep {items}, {water} and {food} exactly as written; they are the tokens players type into the box.
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC"] =
+	"Задает, что говорит макрос анонса. {items} заменяется вашими предметами с количеством, {water} заменяется количеством сотворенной воды, которую вы можете отдать, а {food} количеством сотворенной еды. Оставьте пустым, и макрос ничего не скажет."
+-- "Water Dispenser" must match ADDON_TITLE.
+L["OPTIONS_ANNOUNCEMENTS_SIGN_OFF_DESC"] =
+	"Добавляется к каждому анонсу Water Dispenser, чтобы другие игроки видели, что он от аддона."
+-- TRANSLATORS: each %s is a token, {items}, {water} then {food}, drawn in blue.
+L["OPTIONS_ANNOUNCEMENTS_TOKENS"] =
+	"Метки: %s ваши предметы, %s количество воды, %s количество еды"
+L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] =
+	"Слишком длинно, поэтому вместо этого отправляется текст по умолчанию."
+L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "Возвращает сообщению текст по умолчанию."
+
+-- The connector before the last entry of a list in the UI's own language, used by the trade status line.
 L["ANNOUNCEMENTS_AND"] = "и"
 
 --------------------------------------------------------------------------------

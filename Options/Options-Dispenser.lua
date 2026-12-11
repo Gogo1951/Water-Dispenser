@@ -63,6 +63,7 @@ end
 
 function ns.BuildDispenserOptions()
 	local args = {
+		-- Dispense: the panel's opening section, titled by the tab rather than a header of its own.
 		intro = Desc(L["OPTIONS_DISPENSE_DESCRIPTION"], 1),
 		spaceIntro = Spacer(2),
 		Dispense = Kit.FeatureSwitch("Dispense", 3),
@@ -77,8 +78,13 @@ function ns.BuildDispenserOptions()
 			"OPTIONS_HOLD_MASTER_LOOT_DESC"
 		),
 		--[[
-			No onSet: ticking it must not kick a pass, since bags are only touched just
-			after a trade closes. It hides with Dispense, so CanRestack reads both.
+			Hidden with Dispense, and nothing may act from behind a hidden control, which
+			is why CanRestack reads the master toggle as well as this one.
+
+			No onSet: switching this on must not kick a pass. The whole point of the
+			feature's shape is that bags are only ever touched just after a trade closes,
+			and tidying them the instant a checkbox is ticked is exactly the surprise
+			that behavior exists to avoid.
 		]]
 		rowRestackBags = SubToggle(8, "RestackBags", "OPTIONS_RESTACK", "OPTIONS_RESTACK_DESC"),
 		rowConjureButtons = SubToggle(

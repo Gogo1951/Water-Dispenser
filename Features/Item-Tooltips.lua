@@ -8,13 +8,34 @@ local GetColor = ns.GetColor
 --------------------------------------------------------------------------------
 
 --[[
-	Pick the path by GameTooltip:HasScript("OnTooltipSetItem"), never by
-	TooltipDataProcessor's presence: TBC ships it, but its GameTooltip ignores it.
-	Hooking the setter, not OnTooltipSetItem, keeps the line when a tooltip add-on
-	clears and refills.
+	Appends one branded line to a carried bag item's tooltip when that item is set
+	to be given out, so the player can see what the add-on will hand over without
+	opening the panel.
+
+	Read-only. Nothing here decides anything the fill does; it reports the same two
+	answers the fill reads, through the same helpers.
+
+	Two hook paths, picked by what GameTooltip itself does. Where it still has the
+	OnTooltipSetItem script (Era and TBC Anniversary) its setters never pass through
+	TooltipDataProcessor -- TBC ships that table, but its GameTooltip ignores it --
+	so the live path is a hooksecurefunc on GameTooltip:SetBagItem. Forever's Retail
+	engine has no such script and builds every tooltip through TooltipDataProcessor,
+	so it takes the post-call. Only one is ever active, so the line can never double
+	up.
+
+	Hooking the setter rather than the shared OnTooltipSetItem script is what keeps
+	the line: a heavy tooltip add-on that clears and re-fills the tooltip on
+	OnTooltipSetItem would otherwise wipe it. Combined with registering late (see
+	Features/Core.lua), we wrap whatever wrappers other add-ons installed and land
+	outermost, so the line is added last and sits at the bottom.
 ]]
 
--- Only the post-call path needs this: it fires for merchant, bank and chat-link tooltips too.
+--[[
+	The bag and slot a tooltip is anchored to, or nil unless the anchor is one of
+	the player's carried bags. Only the TooltipDataProcessor path needs it, since
+	that fires for every item tooltip -- merchant, bank and chat links included.
+	The SetBagItem path is already bag-scoped by its own arguments.
+]]
 local function GetCarriedBagSlot(tooltip)
 	local owner = tooltip:GetOwner()
 	if not owner then
@@ -37,7 +58,16 @@ local function GetCarriedBagSlot(tooltip)
 	return nil
 end
 
--- The fill's own gates, so the line never promises what the fill would refuse.
+--[[
+	The line for one item ID, or nil when it earns none. Two gates, both the fill's
+	own: the item has to be configured, and it has to be switched on for the class
+	being played -- a warlock holding conjured water is carrying something that
+	would never leave their bags, so saying it will be dispensed would be a lie.
+
+	Everything is gated on the master Dispense switch as well. With dispensing off
+	nothing is handed to anyone, so the line would promise something that is not
+	going to happen.
+]]
 local function BuildLine(itemId)
 	if not itemId then
 		return nil
@@ -57,6 +87,7 @@ local function BuildLine(itemId)
 	return ns.BuildTooltipBrandedLine(GetColor("TEXT") .. L["TOOLTIP_WILL_DISPENSE"] .. "|r")
 end
 
+-- Adds the line under a blank spacer so it reads as a footer. True when something was added.
 local function AddDispenseLine(tooltip, itemId)
 	local line = BuildLine(itemId)
 	if not line then
@@ -74,6 +105,10 @@ end
 -- ns.bagTooltipPath is read by the Diagnostic Tools context report.
 function ns.SetupItemTooltips()
 	if not GameTooltip:HasScript("OnTooltipSetItem") then
+		--[[
+			Fires for every item tooltip, so gate it to carried bag slots. data.id is
+			the item ID (Enum.TooltipDataType.Item).
+		]]
 		TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
 			if GetCarriedBagSlot(tooltip) then
 				AddDispenseLine(tooltip, data and data.id)
@@ -84,8 +119,14 @@ function ns.SetupItemTooltips()
 	end
 
 	--[[
-		Bag-scoped by its own arguments, so it survives replacement bag add-ons. It
-		runs after the tooltip was sized, so re-Show it or the line draws outside.
+		hooksecurefunc wraps whatever GameTooltip:SetBagItem currently is, so it runs
+		after the wrapped call returns. Bag-scoped by its own arguments, so bank bags
+		are excluded by the range check and no owner sniffing is needed, which is what
+		keeps this working under replacement bag add-ons.
+
+		Running outermost means the tooltip has already been sized and shown, so
+		AddLine alone would draw outside the frame. Re-Show it when a line was added
+		so the tooltip grows to fit.
 	]]
 	hooksecurefunc(GameTooltip, "SetBagItem", function(tooltip, bag, slot)
 		if type(bag) ~= "number" or bag < 0 or bag > ns.LAST_BAG_INDEX then

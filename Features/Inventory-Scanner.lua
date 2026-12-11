@@ -4,11 +4,14 @@ local _, ns = ...
 -- State
 --------------------------------------------------------------------------------
 
+-- Inventory cache. Rebuilt on demand by every scan, the fill's and the display reads' alike.
 local inventory = nil
 
 --[[
-	Only the fill's own scan replaces this. Comparing against a display read's rebuild
-	would make the fill's next bag update read no change and skip its refill.
+	The inventory the fill last scanned, which only the fill's own scan replaces. A
+	display read mid-trade (the macro refresh, the group broadcast, a mini-map hover)
+	rebuilds the cache too, and comparing against that would make the fill's next
+	bag update read no change and skip its refill.
 ]]
 local fillBaseline = nil
 
@@ -31,8 +34,18 @@ end
 ns.ClearInventory = ClearInventory
 
 --[[
-	Locked matters: with a trade open, a locked slot is in the window or mid-move.
-	Lifting one is a silent no-op, and counting it as available double-counts it.
+	Builds the inventory table from bag contents. Each entry has a Bags list of
+	{Bag, Slot, Count, Full, Bound, Locked} per occupied slot.
+
+	Locked is recorded because, with a trade open, a locked slot is one already
+	sitting in the trade window (or still mid-move from a split). The fill has to
+	leave those alone: lifting a locked slot is a silent no-op, and counting one
+	as available is how a stack the partner was already being offered got
+	"placed" a second time on paper and never in the window.
+
+	Bag items are tagged to their collection (via ns.ITEM_TO_COLLECTION) even
+	when the player doesn't know the conjure spell, so a non-mage holding
+	conjured water still announces it as MageWater.
 ]]
 local function BuildInventory()
 	inventory = {}
@@ -52,8 +65,12 @@ local function BuildInventory()
 				end
 
 				--[[
-					No item-class gate: the player decides what is dispensed. No bindType gate:
-					conjured items report BoP but trade. Untradable slots are flagged Bound below.
+					Every occupied slot is tracked, with no view taken on item class. The player
+					decides what gets dispensed, and explosives, trade goods and quest items are
+					all giveable, so a Consumable gate here would silently hide them.
+
+					No bindType gate either -- conjured items report BoP but trade fine. What
+					cannot be traded is filtered per slot by the Bound flag below.
 				]]
 				local collectionKey = ns.ITEM_TO_COLLECTION[itemId]
 				-- One entry per item ID; ranks of a collection stay separate and BestRankItemId picks across them.
@@ -71,12 +88,15 @@ local function BuildInventory()
 						Rank = rank,
 						-- Nil while the item cache is cold; the fill caps the stack it shapes at this.
 						StackSize = itemStackCount,
-						-- Drives the Add an Item picker.
+						-- True once any tradable (unbound) slot is seen. Drives the Add an Item picker.
 						HasUnbound = false,
 						Bags = {},
 					}
 				else
-					-- Backfill only missing fields, so a cold GetItemInfo can't blank out good values.
+					--[[
+						Backfill only missing fields so a cold GetItemInfo can't blank out good
+						values; tag the collection here for players who have the item but not the spell.
+					]]
 					local existing = inventory[itemId]
 					if collectionKey and not existing.Collection then
 						existing.Collection = collectionKey
@@ -91,14 +111,20 @@ local function BuildInventory()
 					end
 				end
 
-				-- An unknown stack size reads as full, so a real full stack isn't skipped.
+				--[[
+					Max stack is nil while uncached; treat unknown as full so a genuine full
+					stack isn't skipped for full-stack-only items. The next warm scan corrects it.
+				]]
 				local slotCount = info.stackCount or 0
 				local isFull = true
 				if itemStackCount then
 					isFull = slotCount == itemStackCount
 				end
 
-				-- Gates user items only: conjured items report bound but trade.
+				--[[
+					Soulbound slots can't be traded. Built-in collections are exempt downstream
+					(conjured items report bound but trade fine); this flag gates only user-added items.
+				]]
 				local bound = info.isBound and true or false
 				table.insert(inventory[itemId].Bags, {
 					Bag = bag,
@@ -116,13 +142,19 @@ local function BuildInventory()
 	end
 end
 
+-- True if anything changed between two inventories in a way that may affect a fill.
 local function InventoryChanged(previous, current)
 	for id, item in pairs(current) do
 		local previousItem = previous[id]
 		if not previousItem or #item.Bags ~= #previousItem.Bags then
 			return true
 		end
-		-- A split slot can settle locked-then-unlocked across two updates; the second must re-enter the fill.
+		--[[
+			A lock change with no count change is still a change the fill cares about:
+			a freshly split slot can report locked on the first bag update and settle
+			on the next, and that second update has to re-enter the fill or the
+			portion sits in the bag unoffered.
+		]]
 		for i, bagEntry in ipairs(item.Bags) do
 			local previousEntry = previousItem.Bags[i]
 			if
@@ -142,7 +174,7 @@ local function InventoryChanged(previous, current)
 	return false
 end
 
--- The fill's own scan, the only one that moves fillBaseline.
+-- The fill's scan, the only one that moves fillBaseline: rebuilds the cache and returns true if it changed since the fill last scanned.
 local function ScanInventory()
 	local previous = fillBaseline
 	BuildInventory()
@@ -151,7 +183,15 @@ local function ScanInventory()
 end
 ns.ScanInventory = ScanInventory
 
--- One bag walk per frame for display reads (GetTime is constant within a frame); trade paths always scan fresh.
+--[[
+	BuildInventory is a full bag walk. The options panels read the inventory from
+	several render callbacks in the same frame; this coalesces those into one
+	walk per frame (GetTime is constant within a frame), while a reopen on a
+	later frame still rescans so freshly looted items appear. It also walks when
+	the cache is empty. Trade and fill paths call ScanInventory directly and
+	always scan fresh; this wrapper is only for the options/display reads, and
+	never moves the fill's baseline.
+]]
 local lastDisplayScan = nil
 local function ScanInventoryForDisplay()
 	local now = GetTime()
@@ -165,6 +205,7 @@ end
 -- Inventory Helpers
 --------------------------------------------------------------------------------
 
+-- Total individual items across all bag slots (announcement counts, not stacks).
 local function TotalItemCount(inventoryItem)
 	local total = 0
 	for _, bagEntry in ipairs(inventoryItem.Bags) do
@@ -173,7 +214,7 @@ local function TotalItemCount(inventoryItem)
 	return total
 end
 
--- Tradable slots only, so a user item never advertises what can't be given.
+-- Total individual items across tradable (unbound) slots only, so a user-item announcement never advertises what can't be given.
 local function UnboundItemCount(inventoryItem)
 	local total = 0
 	for _, bagEntry in ipairs(inventoryItem.Bags) do
@@ -184,7 +225,11 @@ local function UnboundItemCount(inventoryItem)
 	return total
 end
 
--- With a levelLimit and no rank usable at it, falls back to the lowest rank held.
+--[[
+	Highest-rank item the player has stacks of in a collection, or nil. With a
+	levelLimit, only entries usable at that level count; if none fit, falls back
+	to the lowest rank held so a low-level partner gets the closest usable option.
+]]
 local function BestRankItemId(collectionKey, levelLimit)
 	local bestId, bestRank = nil, -1
 	for id, item in pairs(inventory or {}) do
@@ -211,7 +256,13 @@ local function BestRankItemId(collectionKey, levelLimit)
 end
 ns.BestRankItemId = BestRankItemId
 
--- Usable ranks best first, for the fill's cascade; if none qualify, the single lowest rank on hand.
+--[[
+	Inventory entries for a collection the partner can use, ordered best (highest)
+	rank first, so a fill can cascade down through ranks. Only ranks usable at
+	levelLimit are included -- handing over water/food above the partner's level is
+	useless to them. If none qualify (partner below every rank held, or no level
+	known), the single lowest-rank stack on hand is returned as the closest option.
+]]
 local function UsableRankEntries(collectionKey, levelLimit)
 	local entries = {}
 	if levelLimit and levelLimit > 0 then
@@ -257,8 +308,10 @@ function ns.GetAvailableItemsToAdd()
 		local isCollectionItem = item.Collection ~= nil
 		local isConfigured = ns.db.profile.Items[id] ~= nil
 		--[[
-			Tradable copies only, as OPTIONS_ADD_DESC promises. A name is required too, or an
-			uncached item reaches the picker unlabeled; it was requested, so it lists once warm.
+			Only items with at least one tradable copy, matching the L["OPTIONS_ADD_DESC"]
+			promise that soulbound items won't appear. A name is required too: the scan
+			tracks every slot, so an item the client hasn't cached yet would reach the
+			picker with no label. It has already been requested, so it lists once warm.
 		]]
 		if not isCollectionItem and not isConfigured and item.HasUnbound and item.Name then
 			table.insert(list, {
@@ -279,8 +332,19 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	Gated like the fill, so the macro never names what it would refuse. ignoreReserve is
-	for the mini-map Dispense Report, which lists water carried below the reserve too.
+	Giveaway entries for the announcement macro, ordered as a trade fills:
+	built-in collections (water, food, healthstones) then user items by name.
+	Each entry: {Link, Name, Count, IncludeQuantity, Collection}. Count is
+	items on hand minus the item's reserve; entries with nothing left to give are
+	omitted. IncludeQuantity is the per-item "show count" toggle.
+
+	Empty while the master Dispense switch is off, matching the player tooltip and
+	the group broadcast: nothing is being handed out, so nothing is announced. Each
+	item is still gated by its reserve, its Distribute rule and its player-class
+	filter, so the macro never names what the fill would refuse.
+
+	ignoreReserve counts the whole bag instead, for the mini-map Dispense Report:
+	a mage carrying less water than the reserve still sees it listed there.
 ]]
 function ns.BuildAnnouncementSnapshot(ignoreReserve)
 	ScanInventoryForDisplay()
@@ -290,7 +354,7 @@ function ns.BuildAnnouncementSnapshot(ignoreReserve)
 		return entries
 	end
 
-	-- Only the best rank on hand is counted, never summed across ranks, though a trade cascades to lower ones.
+	-- Built-in collections first, in stable display order. Only the best rank on hand is counted, never summed across ranks, though a trade cascades to lower ranks.
 	for _, key in ipairs(ns.BUILTIN_ORDER) do
 		local itemConfig = ns.db.profile.Items[key]
 		if itemConfig and ns.IsItemActiveForPlayer(itemConfig) and ns.IsItemDistributableNow(itemConfig) then
@@ -351,7 +415,21 @@ end
 -- Public Inventory Access for Group Spares
 --------------------------------------------------------------------------------
 
--- Net of reserve, like the macro: the tooltip's number is a promise, and the reserve isn't on offer.
+--[[
+	Every configured item the player has something to give away, with the count
+	they could actually part with. This is the tooltip list.
+
+	Counts match the announcement macro's: items on hand minus the item's reserve,
+	with entries down to nothing left out. The number beside an item's name is a
+	promise to whoever reads it, and a reserve is the player saying that part of
+	the stack is not on offer, so advertising the raw bag count would invite a
+	trade for water that was never going to leave. Soulbound copies of a
+	user-added item do not count either, because they cannot be traded at all.
+
+	IncludeQuantity rides along: the same per-item switch the announcement macro
+	obeys, so a unique item reads "Healthstone" rather than "Healthstone 1" on
+	both surfaces.
+]]
 function ns.BuildTooltipSnapshot()
 	ScanInventoryForDisplay()
 
@@ -363,8 +441,16 @@ function ns.BuildTooltipSnapshot()
 	for key, itemConfig in pairs(ns.db.profile.Items) do
 		local isCollection = ns.COLLECTION_META[key] ~= nil
 		--[[
-			Never advertise what the fill would refuse. Per-class counts stay unfiltered on
-			purpose: they shape one trade, and an item whose counts are all 0 can still be asked for.
+			The rules this snapshot applies, all for one reason: never advertise what
+			the fill would refuse. Distribute is not a rule about who deserves the
+			item, it is a statement that the item is not on offer at all right now, and
+			the player-class filter says this character never hands it over. A raid
+			consumable listed in a five-man, or mage water listed on a warlock, invites
+			a whisper the add-on would then turn down.
+
+			Per-class counts stay unfiltered on purpose: they shape one trade, where
+			this is the whole stash on offer, and an item whose counts are all 0 is
+			still something the player is carrying and can be asked for.
 		]]
 		local gated = not (ns.IsItemDistributableNow(itemConfig) and ns.IsItemActiveForPlayer(itemConfig))
 		-- A collection reports its best rank on hand, the item the fill reaches for, never summed across ranks.
@@ -372,7 +458,11 @@ function ns.BuildTooltipSnapshot()
 		local inventoryItem = id and inventory[id] or nil
 		if inventoryItem and #inventoryItem.Bags > 0 then
 			local total = isCollection and TotalItemCount(inventoryItem) or UnboundItemCount(inventoryItem)
-			-- The reserve guards the best rank, the entry reported here, so this matches the fill and the macro.
+			--[[
+				The reserve guards the best-overall rank, which is the entry a collection
+				reports here, so subtracting it against that count is the same arithmetic
+				the fill and the macro do.
+			]]
 			local count = math.max(0, total - ns.GetItemReserve(itemConfig))
 			if count > 0 then
 				entries[#entries + 1] = {

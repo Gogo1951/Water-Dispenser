@@ -9,7 +9,12 @@ local LDBIcon = LibStub("LibDBIcon-1.0")
 -- Show or Hide
 --------------------------------------------------------------------------------
 
--- The one show/hide path. Refresh re-points LibDBIcon at the table it's handed, so the button follows a profile switch.
+--[[
+	The one place the button is shown or hidden. Refresh takes hide off the table
+	it's handed and re-points position and lock with it, so after a profile switch
+	or reset the button follows the new profile's table. The Enable Mini-map
+	Button switch and ns:ApplyProfile both call this.
+]]
 function ns:ApplyMinimapButton()
 	if not (ns.db and LDBIcon and LDBIcon:IsRegistered(ns.LOCALE_NAME)) then
 		return
@@ -21,7 +26,7 @@ end
 -- LDB Data Object
 --------------------------------------------------------------------------------
 
--- OnLeave is empty on purpose: the menu closes itself once the cursor leaves. Left-Click holds it open.
+-- OnLeave is empty on purpose: the menu closes itself once the cursor leaves. Left-Click opens it at once, or closes it while it's open.
 local ldbObject
 if LDB then
 	ldbObject = LDB:NewDataObject(ns.LOCALE_NAME, {
@@ -47,7 +52,10 @@ function ns.InitMinimap()
 		return
 	end
 	LDBIcon:Register(ns.LOCALE_NAME, ldbObject, ns.db.profile.minimap)
-	-- Fitted by hand: SetButtonIcon's reset errors when another add-on replaced the icon.
+	--[[
+		Fitted by hand, not SetButtonIcon: its ResetButtonIcon calls icon:UpdateCoord(),
+		which errors when another add-on has replaced the button's icon.
+	]]
 	local button = LDBIcon:GetMinimapButton(ns.LOCALE_NAME)
 	if (ns.FLAVOR == "Camelot" or ns.FLAVOR == "Mainline") and button and button.icon then
 		button.icon:SetSize(20, 20)

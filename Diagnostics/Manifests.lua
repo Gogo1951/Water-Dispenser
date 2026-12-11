@@ -9,8 +9,12 @@ local GetClientHeader = ns.GetDiagnosticClientHeader
 --------------------------------------------------------------------------------
 
 --[[
-	Existence and shape checks only: no side effects, no protected calls. Each
-	tooltip hook has a modern and a fallback row; one of a pair failing is expected.
+	Existence and shape checks only: read-only, no side effects, no protected
+	calls. One row per API Water Dispenser calls or guards, wherever it lives.
+
+	Each tooltip hook has a modern and a fallback row, and a client takes only one
+	of the two paths, so one half of each pair failing is the report working. The
+	Inventory Tooltips report names the path each hook took.
 ]]
 ns.DIAGNOSTIC_API_CHECKS = {
 	-- { label, testFunction }
@@ -58,30 +62,6 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	{
-		"C_Item.RequestLoadItemDataByID",
-		function()
-			return type(C_Item) == "table" and type(C_Item.RequestLoadItemDataByID) == "function"
-		end,
-	},
-	{
-		"C_Item.GetItemInfo",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function"
-		end,
-	},
-	{
-		"C_Item.DoesItemExistByID",
-		function()
-			return type(C_Item) == "table" and type(C_Item.DoesItemExistByID) == "function"
-		end,
-	},
-	{
-		"C_Item.GetItemInfoInstant",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemInfoInstant) == "function"
-		end,
-	},
-	{
 		"C_Item.GetItemCount",
 		function()
 			return type(C_Item) == "table" and type(C_Item.GetItemCount) == "function"
@@ -91,12 +71,6 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		"C_PartyInfo.GetLootMethod",
 		function()
 			return type(C_PartyInfo) == "table" and type(C_PartyInfo.GetLootMethod) == "function"
-		end,
-	},
-	{
-		"C_Spell.GetSpellName",
-		function()
-			return type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function"
 		end,
 	},
 	{
@@ -129,22 +103,17 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(GetTradePlayerItemInfo) == "function"
 		end,
 	},
+	-- A partner's item in their window takes ours back out once; without it the fill never steps aside.
+	{
+		"GetTradeTargetItemLink",
+		function()
+			return type(GetTradeTargetItemLink) == "function"
+		end,
+	},
 	{
 		"UnitIsInMyGuild",
 		function()
 			return type(UnitIsInMyGuild) == "function"
-		end,
-	},
-	{
-		"IsSpellKnown",
-		function()
-			return type(IsSpellKnown) == "function"
-		end,
-	},
-	{
-		"IsPlayerSpell",
-		function()
-			return type(IsPlayerSpell) == "function"
 		end,
 	},
 	{
@@ -266,39 +235,9 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		end,
 	},
 	{
-		"C_AddOns.GetAddOnInfo",
-		function()
-			return type(C_AddOns) == "table" and type(C_AddOns.GetAddOnInfo) == "function"
-		end,
-	},
-	{
-		"C_AddOns.GetNumAddOns",
-		function()
-			return type(C_AddOns) == "table" and type(C_AddOns.GetNumAddOns) == "function"
-		end,
-	},
-	{
 		"issecretvalue",
 		function()
 			return type(issecretvalue) == "function"
-		end,
-	},
-	{
-		"C_EventUtils.IsEventValid",
-		function()
-			return type(C_EventUtils) == "table" and type(C_EventUtils.IsEventValid) == "function"
-		end,
-	},
-	{
-		"GetCVar",
-		function()
-			return type(GetCVar) == "function"
-		end,
-	},
-	{
-		"SetCVar",
-		function()
-			return type(SetCVar) == "function"
 		end,
 	},
 	-- ns.IsInCombat: every fill, conjure button, broadcast and macro update stands down on it.
@@ -400,7 +339,12 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(MAX_CHARACTER_MACROS) == "number"
 		end,
 	},
-	-- The mini-map menu's reads (Minimap-Menu.lua, Menu-Kit.lua); without GetCursorPosition it closes as it opens.
+	--[[
+		The mini-map menu's reads (Features/Minimap-Menu.lua and Menu-Kit.lua): the
+		cursor position that keeps it open while hovered, the quality color an item
+		row shows, the Escape list it joins, and the Shift key its clicks read.
+		Without the cursor read the menu closes the moment it opens.
+	]]
 	{
 		"GetCursorPosition",
 		function()
@@ -431,94 +375,62 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(IsShiftKeyDown) == "function"
 		end,
 	},
-	--[[
-		Validate Data's reads: a missing one blanks its columns. Tooltip text needs
-		both C_TooltipInfo getters or the scan tooltip (ns.GetTooltipLines picks).
-	]]
-	{
-		"C_Item.GetItemSpell",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemSpell) == "function"
+}
+
+--------------------------------------------------------------------------------
+-- Event Log
+--------------------------------------------------------------------------------
+
+-- The add-on's own example reports, appended to the shared Event Log intro.
+ns.DIAGNOSTIC_EVENT_EXAMPLES = "Best for 'the trade window didn't fill' or 'the macro didn't update' reports."
+
+--[[
+	BAG_UPDATE is the one sustained firehose the add-on registers: it fires per slot
+	change, where BAG_UPDATE_DELAYED (once per settle) is kept. The fill writes back
+	the BAG_UPDATE firings it acts on, and its own PLACE, SHAPE, FILL and SPLIT
+	steps, through ns:LogEventNow.
+]]
+ns.DIAGNOSTIC_EVENT_EXCLUDE = {
+	BAG_UPDATE = true,
+}
+
+--[[
+	Events classified per firing by an id, through the same lookups the live handlers
+	make. GET_ITEM_INFO_RECEIVED fires once per item the client loads, hundreds of
+	times while Validate Data or a bag add-on runs; the add-on acts only on the names
+	the Dispensed Items panel or the trade status line is waiting on.
+	UNIT_SPELLCAST_SUCCEEDED fires on every one of the player's casts; the fill acts
+	only on a conjure spell.
+]]
+ns.DIAGNOSTIC_MESSAGE_EVENTS = {
+	GET_ITEM_INFO_RECEIVED = {
+		id = 1,
+		correlates = function(itemId)
+			return ns.IsItemNamePending(itemId) or ns.IsTradeStatusNamePending(itemId)
 		end,
 	},
-	{
-		"C_Item.GetDetailedItemLevelInfo",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetDetailedItemLevelInfo) == "function"
-		end,
-	},
-	{
-		"C_Item.GetItemStats",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemStats) == "function"
-		end,
-	},
-	{
-		"GetItemStats (legacy)",
-		function()
-			return type(GetItemStats) == "function"
-		end,
-	},
-	{
-		"C_Item.GetItemClassInfo",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemClassInfo) == "function"
-		end,
-	},
-	{
-		"C_Item.GetItemSubClassInfo",
-		function()
-			return type(C_Item) == "table" and type(C_Item.GetItemSubClassInfo) == "function"
-		end,
-	},
-	{
-		"C_Spell.GetSpellDescription",
-		function()
-			return type(C_Spell) == "table" and type(C_Spell.GetSpellDescription) == "function"
-		end,
-	},
-	{
-		"C_Spell.RequestLoadSpellData",
-		function()
-			return type(C_Spell) == "table" and type(C_Spell.RequestLoadSpellData) == "function"
-		end,
-	},
-	{
-		"C_Spell.IsSpellDataCached",
-		function()
-			return type(C_Spell) == "table" and type(C_Spell.IsSpellDataCached) == "function"
-		end,
-	},
-	{
-		"C_TooltipInfo.GetItemByID",
-		function()
-			return type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetItemByID) == "function"
-		end,
-	},
-	{
-		"C_TooltipInfo.GetSpellByID",
-		function()
-			return type(C_TooltipInfo) == "table" and type(C_TooltipInfo.GetSpellByID) == "function"
-		end,
-	},
-	{
-		"Hidden scan tooltip (legacy)",
-		function()
-			return type(CreateFrame) == "function"
-				and type(GameTooltip) == "table"
-				and type(GameTooltip.SetHyperlink) == "function"
-				and type(GameTooltip.NumLines) == "function"
+	UNIT_SPELLCAST_SUCCEEDED = {
+		id = 3,
+		correlates = function(spellId)
+			return ns.SPELL_TO_COLLECTION[spellId] ~= nil
 		end,
 	},
 }
 
---------------------------------------------------------------------------------
--- Event Log Examples
---------------------------------------------------------------------------------
-
--- The add-on's own example reports, appended to the shared Event Log intro.
-ns.DiagnosticsStrings.EVENT_LOG_EXAMPLES =
-	"Best for 'the trade window didn't fill' or 'the macro didn't update' reports."
+--[[
+	CHAT_MSG_ADDON carries every add-on's traffic in the group, and in a raid the boss
+	mods and meters alone would push everything else out of the buffer. Its id is a
+	string prefix, which the id filter can't classify, so it is gated on the handler's
+	own prefix test.
+]]
+ns.DIAGNOSTIC_GATED_EVENTS = {
+	CHAT_MSG_ADDON = {
+		reason = "another add-on's message",
+		acts = function(prefix)
+			return not ns.IsSecretValue(prefix) and prefix == ns.ADDON_MESSAGE_PREFIX
+		end,
+	},
+}
 
 --------------------------------------------------------------------------------
 -- Report Helpers
@@ -560,8 +472,10 @@ local function ConfiguredKeys()
 end
 
 --[[
-	Never through ns.ScanInventory: it moves the fill's baseline, so the next bag
-	update would read no change and skip its refill.
+	Every carried slot holding a collection item or a configured user item, read
+	straight from the bags. Never through ns.ScanInventory: it moves the baseline
+	the fill compares against, so the next bag update would read no change and
+	skip its refill.
 ]]
 local function ReadTrackedBags()
 	local items, order = {}, {}
@@ -721,6 +635,13 @@ local function AppendTrade(lines, trade)
 		end
 	end
 	lines[#lines + 1] = "Refill waiting on a bag change (MissingStack): " .. tostring(ns.State.MissingStack)
+	-- After a step-aside only Fill Trade Window puts items back; a bag update or a conjure doesn't.
+	local gates = ns.GetTradeGates()
+	lines[#lines + 1] = string.format(
+		"Stepped aside for the partner's item: %s (holding off until Fill: %s)",
+		YesNo(gates.StepAsideDone),
+		YesNo(gates.SteppedAside)
+	)
 	lines[#lines + 1] = "Window (your side):"
 	local any = false
 	for slot = 1, MAX_TRADABLE_ITEMS do
@@ -803,8 +724,7 @@ end
 
 --[[
 	"My rogue friend got no lockbox". The offer runs once per trade inside a fill
-	pass, so a stood-down fill offers none until Fill is pressed; whether it already
-	ran isn't readable here.
+	pass, so a stood-down fill offers none until Fill is pressed.
 ]]
 local function AppendLockbox(lines, trade)
 	local db = ns.db and ns.db.profile or {}
@@ -813,6 +733,7 @@ local function AppendLockbox(lines, trade)
 		tostring(db.LockboxForRogues),
 		tostring(db.Dispense)
 	)
+	lines[#lines + 1] = "  this trade's lockbox pass already ran: " .. YesNo(ns.GetTradeGates().LockboxDone)
 	local slotIndex = TRADE_ENCHANT_SLOT or 7
 	if trade.Active then
 		lines[#lines + 1] = string.format(
@@ -1002,7 +923,11 @@ local function ResolveTable(path)
 	return type(value) == "table" and value or nil
 end
 
--- Collection Spells are [spellId] = rank; the talent table is an array ranked by position (IdFrom = "value").
+--[[
+	The spell tables the add-on reads, named by their path on ns so no spell ID
+	lives in this file: each built-in collection's Spells ([spellId] = rank), then
+	the Improved Healthstone talent, an array ranked by position (IdFrom = "value").
+]]
 ns.DIAGNOSTIC_SPELLS = {}
 for _, key in ipairs(ns.BUILTIN_ORDER) do
 	ns.DIAGNOSTIC_SPELLS[#ns.DIAGNOSTIC_SPELLS + 1] = { Label = key, Path = "COLLECTIONS." .. key .. ".Spells" }
@@ -1184,6 +1109,17 @@ function ns:BuildAnnouncementReport()
 		tostring(db.Announcements and db.Announcements.Enabled),
 		tostring(db.Dispense)
 	)
+	local savedText = db.Announcements and db.Announcements.Message
+	lines[#lines + 1] = string.format(
+		"Send Messages In: %s (saved messageLanguage=%s)",
+		ns.GetMessageLanguage(),
+		tostring(db.messageLanguage)
+	)
+	lines[#lines + 1] = string.format(
+		"Message text (empty leaves the body empty): %s",
+		savedText == nil and "nil" or ('"' .. Plain(savedText) .. '"')
+	)
+	lines[#lines + 1] = "  is this language's default: " .. YesNo(savedText == ns.GetDefaultAnnouncement())
 	lines[#lines + 1] = "In combat (updates wait for combat to end): " .. YesNo(InCombatLockdown())
 	lines[#lines + 1] = string.format(
 		"Channel: %s, so the body starts %q",
@@ -1221,16 +1157,25 @@ function ns:BuildAnnouncementReport()
 	if ns.State.Trade.Active then
 		lines[#lines + 1] = "Would write: (skipped while a trade is open)"
 	else
-		local message = ns.BuildAnnouncementMessage()
-		if message then
-			lines[#lines + 1] = string.format(
-				"Would write (%d bytes with the channel slash, limit %d): %s",
-				#state.ChannelSlash + #message,
-				ns.CHAT_MESSAGE_MAX_LENGTH,
-				Plain(state.ChannelSlash .. message)
-			)
+		local parts, counts = ns.BuildAnnouncementParts()
+		local body, kept, fullLength = "", 0, 0
+		if parts then
+			body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, state.ChannelSlash, counts)
+		end
+		if body == "" then
+			lines[#lines + 1] = "Would write: an empty body (nothing to give, or the message is empty)"
 		else
-			lines[#lines + 1] = "Would write: an empty body (nothing to give)"
+			lines[#lines + 1] = string.format(
+				"Would write (%d of %d bytes, %d of %d item(s), %d bytes before shortening): %s",
+				#body,
+				ns.CHAT_MESSAGE_MAX_LENGTH,
+				kept,
+				#parts,
+				fullLength,
+				Plain(body)
+			)
+			lines[#lines + 1] = "  message too long even with one item, so the default goes out: "
+				.. YesNo(ns.IsAnnouncementTooLong(savedText, parts, counts, state.ChannelSlash))
 		end
 	end
 	return table.concat(lines, "\n")
@@ -1378,9 +1323,13 @@ local function SortedKeys(values)
 end
 
 --[[
-	For the Game Names report: { constant, kind, id, lookup, request }. lookup is the
-	exact call the features make, nil while the client has no name; request asks for
-	a record that loads late.
+	Every game record the add-on names by ID, for the Localization tab's Game
+	Names report: { constant, kind, id, lookup, request }. lookup is the exact
+	call the add-on's features make and returns the client's name, or nil while
+	the client has none; request asks the client for a record that loads late.
+	Built from the data, so a new collection or rank is checked with nothing
+	added here. The player's own Dispensed Items are named in the Trade & Fill
+	report's item list.
 ]]
 ns.DIAGNOSTIC_NAME_LOOKUPS = {}
 
@@ -1445,9 +1394,17 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	One entry per data file; its label is the table-name part of the file name, which
-	ns.DataSourceFileName depends on. Ids come from rowId(key, row) over pairs, or
-	collect(tbl) returning { id, key, row } for a table not keyed by id.
+	One entry per data file, and one report row per entry on the Data tab. Each
+	entry's label is the table-name part of its file name, so ns.DataSourceFileName
+	can name the file this client's folder built. Each source names the static
+	table on ns and its kind. Ids are reached through rowId(key, row) over the
+	table's pairs, or through collect(tbl) for a table not keyed by the id it
+	holds, which returns { id, key, row } entries. dataColumns carries the shipped
+	row's own values as { header, getter(key, row) }, so the export sets what the
+	file says beside what the client says.
+
+	COLLECTIONS nests its Items and Spells tables, and its label item, per built-in
+	collection, so its sources walk the nesting and carry the collection key along.
 ]]
 local function NameItemCollector(collections)
 	local entries = {}
@@ -1531,6 +1488,309 @@ ns.DIAGNOSTIC_DATA_SOURCES = {
 				rowId = RowValue,
 				dataColumns = { { "DATA_TALENT_RANK", KeyValue } },
 			},
+		},
+	},
+}
+
+--------------------------------------------------------------------------------
+-- Display Context
+--------------------------------------------------------------------------------
+
+--[[
+	Answers "the mini-map button is gone / off-screen", "hovering the button
+	shows nothing" and "the menu's Options row opens nothing" reports: screen size,
+	UI scale, the button's saved placement, whether its menu loaded and is wired
+	to the button, and whether the options panel registered. Read-only. The
+	button is registered with LibDBIcon under ns.LOCALE_NAME, and its placement
+	lives in the profile.
+]]
+
+-- True when Escape's list of frames to close holds the menu (Features/Minimap-Menu.lua).
+local function MenuClosesOnEscape()
+	local menuName = ns.LOCALE_NAME .. "Menu"
+	for _, name in ipairs(type(UISpecialFrames) == "table" and UISpecialFrames or {}) do
+		if name == menuName then
+			return true
+		end
+	end
+	return false
+end
+
+local function BuildDisplayContextReport()
+	local lines = { GetClientHeader(), "" }
+
+	local width, height = GetPhysicalScreenSize()
+	lines[#lines + 1] = string.format("Physical screen size: %s x %s", tostring(width), tostring(height))
+	lines[#lines + 1] = string.format("UIParent scale: %s", tostring(UIParent and UIParent:GetScale()))
+	lines[#lines + 1] = string.format("uiScale CVar: %s", tostring(GetCVar("uiScale")))
+
+	lines[#lines + 1] = ""
+	local LDB = LibStub("LibDataBroker-1.1", true)
+	local LibDBIcon = LibStub("LibDBIcon-1.0")
+	local button = LibDBIcon:GetMinimapButton(ns.LOCALE_NAME)
+	local broker = LDB and LDB:GetDataObjectByName(ns.LOCALE_NAME)
+	-- Without the data object, login never registers a button.
+	lines[#lines + 1] = string.format("Data broker object: %s", broker and "present" or "MISSING")
+	lines[#lines + 1] = string.format("Minimap button registered: %s", tostring(LibDBIcon:IsRegistered(ns.LOCALE_NAME)))
+	lines[#lines + 1] = string.format("Minimap button created: %s", button and "yes" or "no")
+	if button then
+		lines[#lines + 1] = string.format(
+			"Minimap button shown: %s, visible: %s",
+			tostring(button:IsShown() and true or false),
+			tostring(button:IsVisible() and true or false)
+		)
+	end
+
+	local minimap = ns.db and ns.db.profile.minimap
+	if type(minimap) == "table" then
+		lines[#lines + 1] = string.format("Minimap button hidden: %s", tostring(minimap.hide or false))
+		lines[#lines + 1] = string.format("Minimap saved angle: %s", tostring(minimap.minimapPos))
+	else
+		lines[#lines + 1] = "Minimap saved position: (none yet)"
+	end
+
+	--[[
+	    The menu opens from the data object's OnEnter through the menu's Show,
+	    which returns early until the database is open; a TOC missing the menu's
+	    files leaves ns.Menu nil and the hover does nothing. Left-Click opens and
+	    closes the same menu, so it needs the menu too; no other click has a job.
+	]]
+	local menu = ns.Menu
+	lines[#lines + 1] = ""
+	lines[#lines + 1] = string.format(
+		"Menu loaded: %s, database open: %s",
+		(type(menu) == "table" and type(menu.Show) == "function") and "yes" or "MISSING",
+		ns.db and "yes" or "no"
+	)
+	lines[#lines + 1] = string.format(
+		"Button hover opens menu: %s, click runs menu clicks: %s",
+		tostring(type(broker) == "table" and type(broker.OnEnter) == "function"),
+		tostring(
+			type(broker) == "table"
+				and type(broker.OnClick) == "function"
+				and type(menu) == "table"
+				and type(menu.HandleClick) == "function"
+		)
+	)
+	lines[#lines + 1] = string.format(
+		"Menu open now: %s, closes on Escape: %s",
+		tostring(type(ns.IsMenuShown) == "function" and ns.IsMenuShown() or false),
+		tostring(MenuClosesOnEscape())
+	)
+	-- Dispense is the menu's own block, so More Features lists every other feature.
+	local moreFeatures = 0
+	for _, feature in ipairs(ns.FEATURES or {}) do
+		if not feature.block then
+			moreFeatures = moreFeatures + 1
+		end
+	end
+	lines[#lines + 1] = string.format("More Features rows: %d", moreFeatures)
+
+	-- The menu's Options row and /wd open options by the category captured at login, and are refused in combat.
+	local frames = ns.optionsFrames
+	lines[#lines + 1] = string.format(
+		"Options panel registered: %s, category id: %s, in combat: %s",
+		frames and "yes" or "no",
+		tostring(frames and frames.categoryID),
+		tostring(InCombatLockdown() and true or false)
+	)
+
+	--[[
+	    Where a dragged position lives, link by link: LibDBIcon's drag handler
+	    computes the angle with math.atan2 every frame and writes it into the
+	    button's db, which has to be the very table AceDB saves, and the raw
+	    SavedVariables value is what the client writes at logout. A profile
+	    switch re-points the button at the new profile's table (ns:ApplyProfile).
+	]]
+	lines[#lines + 1] = ""
+	lines[#lines + 1] = string.format("math.atan2 present: %s", tostring(type(math.atan2) == "function"))
+	lines[#lines + 1] = string.format("LibDBIcon-1.0 minor: %s", tostring(LibStub.minors["LibDBIcon-1.0"]))
+	if button then
+		lines[#lines + 1] = string.format("Button db present: %s", tostring(button.db ~= nil))
+		lines[#lines + 1] = string.format(
+			"Button db is ns.db.profile.minimap: %s",
+			tostring(button.db ~= nil and minimap ~= nil and button.db == minimap)
+		)
+		lines[#lines + 1] = string.format("Button db.minimapPos: %s", tostring(button.db and button.db.minimapPos))
+	end
+	local profileName = ns.db and ns.db:GetCurrentProfile()
+	local saved = _G[ns.SAVED_VARIABLES_NAME]
+	local profiles = type(saved) == "table" and saved.profiles
+	local savedProfile = type(profiles) == "table" and profileName and profiles[profileName]
+	local savedMinimap = type(savedProfile) == "table" and savedProfile.minimap
+	lines[#lines + 1] = string.format(
+		"%s.profiles[%s].minimap.minimapPos: %s",
+		ns.SAVED_VARIABLES_NAME,
+		tostring(profileName),
+		tostring(type(savedMinimap) == "table" and savedMinimap.minimapPos or nil)
+	)
+
+	return table.concat(lines, "\n")
+end
+
+--------------------------------------------------------------------------------
+-- Message Length
+--------------------------------------------------------------------------------
+
+--[[
+	The announcement macro at its longest on this client: each collection's
+	longest-named item and every user item, four-digit counts (what the player
+	carries less the reserve, and a stack of arrows runs past 1,000), and the
+	longest channel slash, through the add-on's own builders. One line for the
+	player's own wording, and one for the default in the language messages go
+	out in when the two differ. Builds strings only: nothing is sent and no macro
+	is written. An item the client hasn't loaded is left out and listed; running
+	Game Names first loads the built-in ones.
+]]
+local WORST_CASE_COUNT = 9999
+
+local function LongestLink(itemIds, unloaded)
+	local bestLink
+	for _, itemId in ipairs(itemIds) do
+		local _, link = C_Item.GetItemInfo(itemId)
+		if link then
+			if not bestLink or #link > #bestLink then
+				bestLink = link
+			end
+		else
+			unloaded[#unloaded + 1] = itemId
+			pcall(C_Item.RequestLoadItemDataByID, itemId)
+		end
+	end
+	return bestLink
+end
+
+-- [OVER] when the wording can't fit even one item, [SHORTENED] when the list was cut to fit.
+local function AppendMeasure(lines, label, text, parts, counts, slash)
+	if not text or text == "" then
+		lines[#lines + 1] = label .. ": empty, so the macro body is empty"
+		return
+	end
+	local over = ns.IsAnnouncementTooLong(text, parts, counts, slash)
+	local body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, slash, counts, text)
+	local tag = over and "OVER" or (kept < #parts and "SHORTENED" or "OK")
+	lines[#lines + 1] = string.format(
+		"[%s] %s: %d of %d bytes, keeps %d of %d item(s), %d bytes before shortening%s",
+		tag,
+		label,
+		#body,
+		ns.CHAT_MESSAGE_MAX_LENGTH,
+		kept,
+		#parts,
+		fullLength,
+		over and " (too long even with one item, so the default goes out instead)" or ""
+	)
+	lines[#lines + 1] = ns.DiagnosticShownText(body)
+end
+
+local function BuildMessageLengthReport()
+	local lines = { GetClientHeader(), "" }
+	local items = ns.db and ns.db.profile.Items or {}
+	local parts, counts, unloaded = {}, {}, {}
+
+	local function AddPart(itemIds, itemConfig)
+		local link = LongestLink(itemIds, unloaded)
+		if link then
+			parts[#parts + 1] = ns.BuildAnnouncementPart(link, WORST_CASE_COUNT, ns.GetItemIncludeQuantity(itemConfig))
+		end
+	end
+
+	for _, key in ipairs(ns.BUILTIN_ORDER) do
+		local collection = ns.COLLECTIONS[key]
+		local itemIds = {}
+		for itemId in pairs(collection and collection.Items or {}) do
+			itemIds[#itemIds + 1] = itemId
+		end
+		table.sort(itemIds)
+		AddPart(itemIds, items[key])
+		counts[key] = WORST_CASE_COUNT
+	end
+	local userIds = {}
+	for key in pairs(items) do
+		if type(key) == "number" then
+			userIds[#userIds + 1] = key
+		end
+	end
+	table.sort(userIds)
+	for _, itemId in ipairs(userIds) do
+		AddPart({ itemId }, items[itemId])
+	end
+
+	local slash = ns.GetAnnouncementState().LongestChannelSlash
+	local language = ns.GetMessageLanguage()
+	local savedText = ns.db and ns.db.profile.Announcements and ns.db.profile.Announcements.Message
+	local defaultText = ns.GetDefaultAnnouncement()
+	lines[#lines + 1] = string.format("Send Messages In: %s, channel slash %q", language, slash)
+	if #parts == 0 then
+		lines[#lines + 1] = "No items loaded to build with."
+	else
+		AppendMeasure(lines, "Your message", savedText, parts, counts, slash)
+		if savedText ~= defaultText then
+			AppendMeasure(lines, "Default message (" .. language .. ")", defaultText, parts, counts, slash)
+		end
+	end
+	if #unloaded > 0 then
+		table.sort(unloaded)
+		lines[#lines + 1] = ""
+		lines[#lines + 1] = "Not loaded yet, left out (run Game Names, then this again): "
+			.. table.concat(unloaded, ", ")
+	end
+	return table.concat(lines, "\n")
+end
+
+--------------------------------------------------------------------------------
+-- Reports
+--------------------------------------------------------------------------------
+
+-- One context report per feature rather than one combined probe, so a player pastes only the one matching their problem.
+ns.DIAGNOSTIC_REPORTS_OWN = {
+	settings = {
+		{
+			id = "tradeFill",
+			title = "Trade & Fill",
+			description = "Shows why a trade window did or didn't fill, or a rogue got no lockbox: your switches, the partner, your bags and the fill's own limits.",
+			build = function()
+				return ns:BuildTradeFillReport()
+			end,
+		},
+		{
+			id = "conjureRestack",
+			title = "Conjure & Restack",
+			description = "Shows why the conjure buttons are missing or picked a rank, and why stacks weren't combined after a trade.",
+			build = function()
+				return ns:BuildConjureRestackReport()
+			end,
+		},
+		{
+			id = "announcement",
+			title = "Announcement Macro",
+			description = "Shows whether the - Dispenser macro exists, what it says, the language and wording it uses, and what would change it.",
+			build = function()
+				return ns:BuildAnnouncementReport()
+			end,
+		},
+		{
+			id = "inventoryTooltips",
+			title = "Inventory Tooltips",
+			description = "Shows why a tooltip isn't listing what you or a groupmate has to give. Lists your groupmates' names.",
+			build = function()
+				return ns:BuildInventoryTooltipsReport()
+			end,
+		},
+		{
+			id = "display",
+			title = "Display Context",
+			description = "Shows your screen size, UI scale, the mini-map button's saved position and whether its menu and the options panel can open.",
+			build = BuildDisplayContextReport,
+		},
+	},
+	localization = {
+		{
+			id = "messages",
+			title = "Message Length",
+			description = "Builds the longest announcement macro your wording and this client's item names can produce, and measures it against the 255-byte limit. Writes no macro.",
+			build = BuildMessageLengthReport,
+			count = { "OVER", ns.DiagnosticsStrings.MESSAGES_ALL_FIT, ns.DiagnosticsStrings.MESSAGES_SOME_OVER },
 		},
 	},
 }

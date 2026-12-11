@@ -40,16 +40,16 @@ L["CHAT_MISSING_STACK"] = "Falta:"
 	Player they have reached.
 ]]
 L["CHAT_PLAYER_CAP_REACHED"] =
-	"%s no añadido: %s ya ha recibido %d de ti. Los recuentos se reinician al cerrar sesión o recargar."
+	"%s no añadido. %s ya ha recibido %d de ti. Los recuentos se reinician al cerrar sesión o recargar."
 -- %s is the item's name; the first %d is the amount that could not be split off, the second the item's full stack size.
 L["CHAT_SPLIT_NEEDS_FULL_STACK"] =
-	"%s no añadido: el juego no quiso separar %d de una pila. Fija la cantidad en una pila completa (%d) para entregarlo."
+	"%s no añadido. El juego no quiso separar %d de una pila. Fija la cantidad en una pila completa (%d) para entregarlo."
 -- %s is the player's class name. "Dispensed Items" must match TAB_DISPENSED_ITEMS.
 L["CHAT_NONE_ACTIVE_FOR_CLASS"] =
 	"No hay objetos configurados para dispensar mientras juegas con un %s. Abre Opciones > Accesorios > Water Dispenser > Objetos dispensados para habilitar objetos para esta clase."
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["CHAT_MACRO_DELETED"] = 'Macro de anuncio "- Dispenser" eliminada.'
-L["CHAT_MACRO_FULL"] = "No se pudo crear la macro de anuncio: todas las ranuras de macro del personaje están en uso."
+L["CHAT_MACRO_FULL"] = "No se pudo crear la macro de anuncio. Todas las ranuras de macro del personaje están en uso."
 
 --------------------------------------------------------------------------------
 -- Player Tooltips
@@ -79,10 +79,10 @@ L["BUTTON_FILL"] = "Llenar ventana de comercio"
 	window's contents, each FORMAT_ITEM_COUNT, joined like the announcement's list.
 	In the rest, %s is an item or collection name unless noted.
 ]]
-L["TRADE_STATUS_ADDED"] = "Añadido: %s."
+L["TRADE_STATUS_ADDED"] = "Añadido %s."
 -- %d is how many short.
-L["TRADE_STATUS_SHORT"] = "Faltan %d %s: no hay suficientes en tus bolsas."
-L["TRADE_STATUS_SHORT_RESERVE"] = "Faltan %d %s: tu reserva guarda el resto."
+L["TRADE_STATUS_SHORT"] = "Faltan %d %s. No hay suficientes en tus bolsas."
+L["TRADE_STATUS_SHORT_RESERVE"] = "Faltan %d %s. Tu reserva guarda el resto."
 L["TRADE_STATUS_DISPENSE_OFF"] =
 	"Dispensar está desactivado. Llenar ventana de comercio sigue añadiendo tus cantidades habituales."
 L["TRADE_STATUS_OFF_STRANGERS"] =
@@ -94,7 +94,7 @@ L["TRADE_STATUS_OFF_RAID"] =
 L["TRADE_STATUS_MASTER_LOOT"] =
 	"Retenido mientras eres maestro despojador. Llenar ventana de comercio sigue añadiendo tus cantidades habituales."
 -- The first %s is the partner's class name.
-L["TRADE_STATUS_ZERO"] = "Fijado en 0 para %s: %s."
+L["TRADE_STATUS_ZERO"] = "Fijado en 0 para %s, así que no sale nada de %s."
 L["TRADE_STATUS_INSTANCE_ONLY"] = "%s solo se reparte en instancias."
 L["TRADE_STATUS_GUILD_ONLY"] = "%s solo va para tu hermandad."
 -- The partner's name, then the rank they can't use yet and its level.
@@ -105,6 +105,9 @@ L["TRADE_STATUS_TOO_LOW"] = "%s tiene un nivel demasiado bajo para %s."
 L["TRADE_STATUS_CAPPED"] = "%s ya ha alcanzado tu máximo por jugador de %s."
 L["TRADE_STATUS_NONE_HELD"] = "No tienes %s para dar."
 L["TRADE_STATUS_CLEARED"] = "Vaciado."
+-- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
+L["TRADE_STATUS_PARTNER_ADDED"] =
+	"%s añadió un objeto, así que tus objetos se retiraron. Llenar ventana de comercio los vuelve a poner."
 --[[
 	A conjure button's tooltip, under the spell's name. MAKES: the item it makes,
 	then the trade partner's name and level. LOWEST, when no rank fits the partner:
@@ -129,16 +132,17 @@ L["MENU_OPTIONS"] = "Opciones de Water Dispenser"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "%d más"
 L["MENU_MORE_FEATURES"] = "Más funciones"
--- The More Features row's count of its switches, read together as "2 On, 1 Off".
+-- The More Features row's count of its switches, Off first, then a bar, then On: "1 Off | 2 On".
 L["MENU_FEATURE_COUNT_ON"] = "%d activadas"
 L["MENU_FEATURE_COUNT_OFF"] = "%d desactivadas"
 --[[
 	More Features rows, each a feature's name: its switch's caption without
-	Enable. The third reuses TAB_INVENTORY_TOOLTIPS. "Open Trade!" names the
-	header TOOLTIP_OPEN_TRADE puts in player tooltips.
+	Enable. "Open Trade!" names the header TOOLTIP_OPEN_TRADE puts in player
+	tooltips.
 ]]
 L["FEATURE_ANNOUNCEMENT_MACRO"] = "Macro de anuncio"
 L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '"¡Abre comercio!" en las descripciones de jugador'
+L["FEATURE_BAG_ITEM_TOOLTIPS"] = "Descripciones de objetos de las bolsas"
 -- Heads the menu section listing what the player can give right now.
 L["MINIMAP_DISPENSE_REPORT"] = "Informe de reparto"
 
@@ -154,6 +158,7 @@ L["OPTIONS_WELCOME_MESSAGE_DESC"] =
 	"Muestra un saludo de una línea en tu ventana de chat cuando Water Dispenser se carga."
 L["OPTIONS_MINIMAP"] = "Activar botón del minimapa"
 L["OPTIONS_MINIMAP_DESC"] = "Muestra el botón de Water Dispenser en el minimapa."
+L["OPTIONS_RESET"] = "Restablecer"
 
 L["OPTIONS_FEATURES_HEADER"] = "Funciones"
 
@@ -220,7 +225,7 @@ L["OPTIONS_TOOLTIPS_DESC"] =
 L["OPTIONS_SHOW_INVENTORY"] = 'Activar "¡Abre comercio!" en las descripciones de jugador'
 L["OPTIONS_SHOW_INVENTORY_DESC"] =
 	"Añade un bloque de Water Dispenser a las descripciones de jugador con lo que tienen configurado para repartir y cuántos pueden dar. El tuyo siempre se muestra, estés en grupo o no."
-L["OPTIONS_BAG_TOOLTIPS"] = "Activar descripciones de inventario"
+L["OPTIONS_BAG_TOOLTIPS"] = "Activar descripciones de objetos de las bolsas"
 L["OPTIONS_BAG_TOOLTIPS_DESC"] =
 	"Añade una línea de Water Dispenser a la descripción de un objeto de tus bolsas cuando ese objeto está configurado para repartirse, para que veas de un vistazo qué entregará el accesorio."
 L["OPTIONS_SHARE_INVENTORY"] = "Compartir mi inventario"
@@ -235,6 +240,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 L["COLLECTION_NAME_MAGE_FOOD"] = "Comida mágica"
 
 L["TAB_DISPENSED_ITEMS"] = "Objetos dispensados"
+-- Both %s are TAB_DISPENSE; the first is drawn gold.
+L["OPTIONS_ITEMS_DISPENSE_OFF"] =
+	"%s está desactivado, así que estos ajustes no se están usando. Su interruptor está en la página %s."
 L["OPTIONS_ITEMS_DESC"] =
 	"Indica cuántos de cada objeto dispensar. Las cantidades se cuentan en objetos individuales, así que 20 aguas son 20 aguas, y 1 poción es 1 poción. Una pila se divide hasta la cantidad exacta si hace falta."
 -- "Add an Item" must match OPTIONS_ADD_ITEM.
@@ -248,7 +256,7 @@ L["OPTIONS_ITEMS_EMPTY"] =
 ]]
 L["OPTIONS_ITEM_STATUS_OTHER_CLASS"] = "No se reparte mientras juegas con un %s. Marca %s en %s."
 L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
-	"Todavía no sale nada: todas las cantidades están en 0. Escribe un número en %s para empezar."
+	"Todavía no sale nada. Todas las cantidades están en 0. Escribe un número en %s para empezar."
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Cantidades"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
@@ -326,8 +334,23 @@ L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Nada que anunciar mientras Activar dispensado esté desactivado. Actívalo en Water Dispenser > Dispensar."
 
--- Macro message template (%s is the item list) and the connector before the last list entry, which the trade status line's list uses too.
-L["ANNOUNCEMENTS_BODY"] = "Tengo %s. ¡Abre comercio!"
+-- The announcement composer: the language the macro is written in, the box, its tokens and its Reset.
+L["SEND_MESSAGES_IN"] = "Enviar mensajes en"
+L["SEND_MESSAGES_IN_DESC"] =
+	"Establece el idioma en que se escribe la macro de anuncio. Al elegir otro idioma se usa su texto predeterminado, salvo que hayas escrito el tuyo."
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE"] = "Mensaje"
+-- TRANSLATORS: keep {items}, {water} and {food} exactly as written; they are the tokens players type into the box.
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC"] =
+	"Establece lo que dice la macro de anuncio. {items} se convierte en tus objetos con sus cantidades, {water} en cuánta agua conjurada tienes para dar y {food} en cuánta comida conjurada. Déjalo vacío y la macro no dirá nada."
+-- "Water Dispenser" must match ADDON_TITLE.
+L["OPTIONS_ANNOUNCEMENTS_SIGN_OFF_DESC"] =
+	"Se añade a cada anuncio que crea Water Dispenser, para que otros jugadores sepan que viene de un accesorio."
+-- TRANSLATORS: each %s is a token, {items}, {water} then {food}, drawn in blue.
+L["OPTIONS_ANNOUNCEMENTS_TOKENS"] = "Marcadores: %s tus objetos, %s tu cantidad de agua, %s tu cantidad de comida"
+L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "Demasiado largo, así que se envía el texto predeterminado."
+L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "Restablece el mensaje al texto predeterminado."
+
+-- The connector before the last entry of a list in the UI's own language, used by the trade status line.
 L["ANNOUNCEMENTS_AND"] = "y"
 
 --------------------------------------------------------------------------------

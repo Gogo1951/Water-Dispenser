@@ -10,6 +10,7 @@ local Header, Desc, Spacer = Kit.Header, Kit.Desc, Kit.Spacer
 -- Feedback & Support Panel
 --------------------------------------------------------------------------------
 
+-- The Level Up note, one paragraph per key, in page order.
 local PARAGRAPHS = {
 	"OPTIONS_LEVEL_UP_INTRO",
 	"OPTIONS_LEVEL_UP_WAYS",

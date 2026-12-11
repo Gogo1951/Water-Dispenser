@@ -40,16 +40,17 @@ L["CHAT_MISSING_STACK"] = "부족:"
 	Player they have reached.
 ]]
 L["CHAT_PLAYER_CAP_REACHED"] =
-	"%s 추가 안 됨: %s님은 이미 당신에게서 %d개를 받았습니다. 로그아웃하거나 UI를 다시 불러오면 횟수가 초기화됩니다."
+	"%s 추가 안 됨. %s님은 이미 당신에게서 %d개를 받았습니다. 로그아웃하거나 UI를 다시 불러오면 횟수가 초기화됩니다."
 -- %s is the item's name; the first %d is the amount that could not be split off, the second the item's full stack size.
 L["CHAT_SPLIT_NEEDS_FULL_STACK"] =
-	"%s 추가 안 됨: 게임이 묶음에서 %d개를 나누지 못했습니다. 건네주려면 수량을 한 묶음 전체(%d개)로 설정하세요."
+	"%s 추가 안 됨. 게임이 묶음에서 %d개를 나누지 못했습니다. 건네주려면 수량을 한 묶음 전체(%d개)로 설정하세요."
 -- %s is the player's class name. "Dispensed Items" must match TAB_DISPENSED_ITEMS.
 L["CHAT_NONE_ACTIVE_FOR_CLASS"] =
 	"%s(으)로 플레이하는 동안 분배하도록 설정된 아이템이 없습니다. 옵션 > 애드온 > Water Dispenser > 분배 아이템을 열어 이 직업에 대한 아이템을 활성화하세요."
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["CHAT_MACRO_DELETED"] = '"- Dispenser" 알림 매크로가 삭제되었습니다.'
-L["CHAT_MACRO_FULL"] = "캐릭터 전용 매크로 슬롯이 꽉 차서 알림 매크로를 만들 수 없습니다."
+L["CHAT_MACRO_FULL"] =
+	"알림 매크로를 만들 수 없습니다. 캐릭터 전용 매크로 슬롯이 모두 사용 중입니다."
 
 --------------------------------------------------------------------------------
 -- Player Tooltips
@@ -81,8 +82,8 @@ L["BUTTON_FILL"] = "거래 창 채우기"
 ]]
 L["TRADE_STATUS_ADDED"] = "%s 추가됨."
 -- %d is how many short.
-L["TRADE_STATUS_SHORT"] = "%d개 부족 (%s): 가방에 충분하지 않습니다."
-L["TRADE_STATUS_SHORT_RESERVE"] = "%d개 부족 (%s): 나머지는 예비 수량으로 남겨 둡니다."
+L["TRADE_STATUS_SHORT"] = "%d개 부족 (%s). 가방에 충분하지 않습니다."
+L["TRADE_STATUS_SHORT_RESERVE"] = "%d개 부족 (%s). 나머지는 예비 수량으로 남겨 둡니다."
 L["TRADE_STATUS_DISPENSE_OFF"] =
 	"분배가 꺼져 있습니다. 거래 창 채우기는 여전히 평소 수량을 추가합니다."
 L["TRADE_STATUS_OFF_STRANGERS"] =
@@ -94,7 +95,7 @@ L["TRADE_STATUS_OFF_RAID"] =
 L["TRADE_STATUS_MASTER_LOOT"] =
 	"전리품 담당자인 동안 보류합니다. 거래 창 채우기는 여전히 평소 수량을 추가합니다."
 -- The first %s is the partner's class name.
-L["TRADE_STATUS_ZERO"] = "%s에 대해 0으로 설정됨: %s."
+L["TRADE_STATUS_ZERO"] = "%s에 대해 0으로 설정되어 %s을(를) 주지 않습니다."
 L["TRADE_STATUS_INSTANCE_ONLY"] = "%s은(는) 인스턴스에서만 나눠 줍니다."
 L["TRADE_STATUS_GUILD_ONLY"] = "%s은(는) 길드원에게만 줍니다."
 -- The partner's name, then the rank they can't use yet and its level.
@@ -105,13 +106,16 @@ L["TRADE_STATUS_TOO_LOW"] = "%s님은 %s을(를) 받기에 레벨이 너무 낮�
 L["TRADE_STATUS_CAPPED"] = "%s님은 이미 %s의 플레이어당 최대량을 받았습니다."
 L["TRADE_STATUS_NONE_HELD"] = "나눠 줄 %s이(가) 없습니다."
 L["TRADE_STATUS_CLEARED"] = "비웠습니다."
+-- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
+L["TRADE_STATUS_PARTNER_ADDED"] =
+	"%s님이 아이템을 올려서 내 아이템이 다시 빠졌습니다. 거래 창 채우기를 누르면 다시 올립니다."
 --[[
 	A conjure button's tooltip, under the spell's name. MAKES: the item it makes,
 	then the trade partner's name and level. LOWEST, when no rank fits the partner:
 	the item only.
 ]]
-L["TRADE_CONJURE_MAKES"] = "%s 생성: %s님(레벨 %d)이 사용할 수 있는 최상급입니다."
-L["TRADE_CONJURE_MAKES_LOWEST"] = "%s 생성: 알고 있는 가장 낮은 등급입니다."
+L["TRADE_CONJURE_MAKES"] = "%s을(를) 만듭니다. %s님(레벨 %d)이 사용할 수 있는 최상급입니다."
+L["TRADE_CONJURE_MAKES_LOWEST"] = "%s을(를) 만듭니다. 알고 있는 가장 낮은 등급입니다."
 
 --------------------------------------------------------------------------------
 -- Mini-map Menu
@@ -129,16 +133,17 @@ L["MENU_OPTIONS"] = "Water Dispenser 설정"
 -- %d is how many rows a long list leaves out.
 L["MENU_MORE"] = "외 %d개"
 L["MENU_MORE_FEATURES"] = "추가 기능"
--- The More Features row's count of its switches, read together as "2 On, 1 Off".
+-- The More Features row's count of its switches, Off first, then a bar, then On: "1 Off | 2 On".
 L["MENU_FEATURE_COUNT_ON"] = "%d개 켜짐"
 L["MENU_FEATURE_COUNT_OFF"] = "%d개 꺼짐"
 --[[
 	More Features rows, each a feature's name: its switch's caption without
-	Enable. The third reuses TAB_INVENTORY_TOOLTIPS. "Open Trade!" names the
-	header TOOLTIP_OPEN_TRADE puts in player tooltips.
+	Enable. "Open Trade!" names the header TOOLTIP_OPEN_TRADE puts in player
+	tooltips.
 ]]
 L["FEATURE_ANNOUNCEMENT_MACRO"] = "알림 매크로"
 L["FEATURE_OPEN_TRADE_TOOLTIPS"] = "플레이어 툴팁의 '거래를 거세요!'"
+L["FEATURE_BAG_ITEM_TOOLTIPS"] = "가방 아이템 툴팁"
 -- Heads the menu section listing what the player can give right now.
 L["MINIMAP_DISPENSE_REPORT"] = "분배 현황"
 
@@ -154,6 +159,7 @@ L["OPTIONS_WELCOME_MESSAGE_DESC"] =
 	"Water Dispenser를 불러올 때 대화창에 한 줄짜리 인사말을 출력합니다."
 L["OPTIONS_MINIMAP"] = "미니맵 버튼 사용"
 L["OPTIONS_MINIMAP_DESC"] = "Water Dispenser 미니맵 버튼을 표시합니다."
+L["OPTIONS_RESET"] = "초기화"
 
 L["OPTIONS_FEATURES_HEADER"] = "기능"
 
@@ -218,7 +224,7 @@ L["OPTIONS_TOOLTIPS_DESC"] =
 L["OPTIONS_SHOW_INVENTORY"] = "플레이어 툴팁의 '거래를 거세요!' 사용"
 L["OPTIONS_SHOW_INVENTORY_DESC"] =
 	"플레이어 툴팁에 Water Dispenser 항목을 추가해 그들이 나눠 주도록 설정한 것과 나눠 줄 수 있는 수량을 보여 줍니다. 본인의 목록은 파티 여부와 관계없이 항상 표시됩니다."
-L["OPTIONS_BAG_TOOLTIPS"] = "보유 목록 툴팁 사용"
+L["OPTIONS_BAG_TOOLTIPS"] = "가방 아이템 툴팁 사용"
 L["OPTIONS_BAG_TOOLTIPS_DESC"] =
 	"가방 속 아이템이 나눠 주도록 설정되어 있으면 그 아이템 툴팁에 Water Dispenser 줄을 추가해, 애드온이 무엇을 건네줄지 한눈에 알 수 있게 합니다."
 L["OPTIONS_SHARE_INVENTORY"] = "내 보유 목록 공유"
@@ -233,6 +239,9 @@ L["OPTIONS_SHARE_INVENTORY_DESC"] =
 L["COLLECTION_NAME_MAGE_FOOD"] = "창조된 음식"
 
 L["TAB_DISPENSED_ITEMS"] = "분배 아이템"
+-- Both %s are TAB_DISPENSE; the first is drawn gold.
+L["OPTIONS_ITEMS_DISPENSE_OFF"] =
+	"%s이(가) 꺼져 있어 이 설정은 사용되지 않습니다. 스위치는 %s 페이지에 있습니다."
 L["OPTIONS_ITEMS_DESC"] =
 	"각 아이템을 얼마나 분배할지 정하세요. 수량은 묶음이 아니라 개수로 세므로 물 20개는 물 20개, 물약 1개는 물약 1개입니다. 필요하면 묶음을 정확한 수량만큼 쪼갭니다."
 -- "Add an Item" must match OPTIONS_ADD_ITEM.
@@ -247,7 +256,7 @@ L["OPTIONS_ITEMS_EMPTY"] =
 L["OPTIONS_ITEM_STATUS_OTHER_CLASS"] =
 	"%s(으)로 플레이하는 동안에는 나눠 주지 않습니다. %s을(를) %s에서 선택하세요."
 L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
-	"아직 아무것도 나가지 않습니다: 모든 수량이 0입니다. 시작하려면 %s에 숫자를 입력하세요."
+	"아직 아무것도 나가지 않습니다. 모든 수량이 0입니다. 시작하려면 %s에 숫자를 입력하세요."
 
 L["OPTIONS_ITEM_AMOUNTS"] = "수량"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
@@ -326,8 +335,23 @@ L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"분배 활성화가 꺼져 있는 동안에는 알릴 내용이 없습니다. Water Dispenser > 분배에서 켜세요."
 
--- Macro message template (%s is the item list) and the connector before the last list entry, which the trade status line's list uses too.
-L["ANNOUNCEMENTS_BODY"] = "%s 보유 중입니다. 거래를 거세요!"
+-- The announcement composer: the language the macro is written in, the box, its tokens and its Reset.
+L["SEND_MESSAGES_IN"] = "메시지 언어"
+L["SEND_MESSAGES_IN_DESC"] =
+	"알림 매크로를 작성할 언어를 설정합니다. 다른 언어를 고르면 직접 작성한 문구가 없는 한 그 언어의 기본 문구로 바뀝니다."
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE"] = "메시지"
+-- TRANSLATORS: keep {items}, {water} and {food} exactly as written; they are the tokens players type into the box.
+L["OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC"] =
+	"알림 매크로가 말할 내용을 설정합니다. {items}는 수량이 붙은 아이템 목록, {water}는 나눠 줄 수 있는 창조된 물의 개수, {food}는 창조된 음식의 개수가 됩니다. 비워 두면 매크로는 아무 말도 하지 않습니다."
+-- "Water Dispenser" must match ADDON_TITLE.
+L["OPTIONS_ANNOUNCEMENTS_SIGN_OFF_DESC"] =
+	"Water Dispenser가 만드는 모든 알림에 붙어, 다른 플레이어가 애드온 메시지임을 알 수 있게 합니다."
+-- TRANSLATORS: each %s is a token, {items}, {water} then {food}, drawn in blue.
+L["OPTIONS_ANNOUNCEMENTS_TOKENS"] = "토큰: %s 아이템 목록, %s 물 개수, %s 음식 개수"
+L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "너무 길어서 대신 기본 문구가 나갑니다."
+L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "메시지를 기본 문구로 초기화합니다."
+
+-- The connector before the last entry of a list in the UI's own language, used by the trade status line.
 L["ANNOUNCEMENTS_AND"] = "및"
 
 --------------------------------------------------------------------------------

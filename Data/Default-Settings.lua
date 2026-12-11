@@ -4,7 +4,14 @@ local _, ns = ...
 -- Database Defaults
 --------------------------------------------------------------------------------
 
--- Every number is individual items, not stacks.
+--[[
+	AceDB-3.0 defaults. `profile` holds every user setting -- one "Default"
+	profile shared across characters unless a character opts into its own.
+	`global` is unused under this model. AceDB applies these itself, so there is
+	no hand-merge.
+]]
+
+-- Positional helper that keeps the per-class default tables readable below. Every number is individual items, not stacks.
 local function CountsFor(warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid)
 	return {
 		WARRIOR = warrior,
@@ -42,9 +49,13 @@ ns.DATABASE_DEFAULTS = {
 		ShowInventoryTooltips = true,
 		ShowBagTooltips = true,
 		ShareInventory = true,
+		-- The language other players read the announcement in, apart from the UI's own.
+		messageLanguage = ns.DEFAULT_MESSAGE_LANGUAGE,
 		Announcements = {
 			-- Ships on, and the macro is created silently: only a delete or full macro slots print.
 			Enabled = true,
+			-- The player's own wording; the marker and sign-off are added around it. Empty leaves the macro empty.
+			Message = ns.GetDefaultAnnouncement(ns.DEFAULT_MESSAGE_LANGUAGE),
 		},
 		Items = {
 			MageWater = {

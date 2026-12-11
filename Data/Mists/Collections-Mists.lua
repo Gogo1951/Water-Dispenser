@@ -47,7 +47,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {}
 How We Got the Data
 
 Last Validated
-	2026-12-02, wago.tools, MoP Classic 5.5.4.71089
+	2026-12-11, wago.tools, MoP Classic 5.5.4.71317
 
 Notes
 	- Every row matches MoP Classic's own spell and item tables (wago.tools below), but nobody has checked them in game yet, so MoP players can report what's wrong.
@@ -68,14 +68,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=5.5.4.71089
-	https://wago.tools/db2/Spell?build=5.5.4.71089
-	https://wago.tools/db2/SpellEffect?build=5.5.4.71089
-	https://wago.tools/db2/SpellLevels?build=5.5.4.71089
-	https://wago.tools/db2/SkillLineAbility?build=5.5.4.71089
-	https://wago.tools/db2/Item?build=5.5.4.71089
-	https://wago.tools/db2/ItemSparse?build=5.5.4.71089
-	https://wago.tools/db2/ItemEffect?build=5.5.4.71089
+	https://wago.tools/db2/SpellName?build=5.5.4.71317
+	https://wago.tools/db2/Spell?build=5.5.4.71317
+	https://wago.tools/db2/SpellEffect?build=5.5.4.71317
+	https://wago.tools/db2/SpellLevels?build=5.5.4.71317
+	https://wago.tools/db2/SkillLineAbility?build=5.5.4.71317
+	https://wago.tools/db2/Item?build=5.5.4.71317
+	https://wago.tools/db2/ItemSparse?build=5.5.4.71317
+	https://wago.tools/db2/ItemEffect?build=5.5.4.71317
+	https://wago.tools/db2/SpellCastingRequirements?build=5.5.4.71317
+	https://wago.tools/db2/SpellEquippedItems?build=5.5.4.71317
 
 QuestieDB
 	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/MoP/mopItemDB.lua

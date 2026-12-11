@@ -4,7 +4,12 @@ local _, ns = ...
 -- Profiles Panel
 --------------------------------------------------------------------------------
 
--- The stock table, as-is: nothing added or removed.
+--[[
+	The stock AceDBOptions-3.0 profiles table, returned as-is: profile picker,
+	Copy From, Delete a Profile, and Reset Profile, already translated in every
+	locale. Nothing added or removed. Registered directly above Feedback & Support
+	(see Options/Options.lua).
+]]
 function ns.BuildProfilesOptions()
 	return LibStub("AceDBOptions-3.0"):GetOptionsTable(ns.db)
 end

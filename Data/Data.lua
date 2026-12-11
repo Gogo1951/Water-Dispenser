@@ -9,6 +9,7 @@ ns.SAVED_VARIABLES_NAME = "WaterDispenserDB"
 -- AceConfig Registry Names
 --------------------------------------------------------------------------------
 
+-- Registry IDs derived from the add-on name so they never drift.
 ns.OPTIONS_REGISTRY = {
 	General = ADDON_NAME,
 	Dispenser = ADDON_NAME .. "_Dispenser",
@@ -25,9 +26,19 @@ ns.OPTIONS_REGISTRY = {
 --------------------------------------------------------------------------------
 
 --[[
-	Saved format: stored verbatim, listed in this order. No Group or Raid mode: the
-	per-class columns already say that with a zero. Retired values are folded on
-	read by ns.NormalizeDistribute, never migrated.
+	When an item may be handed out at all, on top of the per-class amounts. Stored
+	verbatim in the profile, so these strings are part of the saved format; the
+	dropdown's labels are separate locale keys. Order is the order they list in.
+
+	There is no Group or Raid mode: the Party and Raid columns already say "none of
+	this to a party" with a zero. What no column can say is *where* -- a five-man
+	out in the world and a five-man in a dungeon are both the Party column -- so
+	Instance is the one gate that earns its place, for an item worth handing out
+	inside a dungeon or raid and nowhere else.
+
+	A stored profile may still carry "Group" or "Raid". Nothing migrates the file;
+	ns.NormalizeDistribute folds an unrecognized value back to Always on read, so
+	the same profile still opens on an older client.
 ]]
 ns.DISTRIBUTE_MODES = { "Always", "Instance" }
 
@@ -42,7 +53,13 @@ ns.LAST_BAG_INDEX = NUM_BAG_SLOTS or 4
 -- Message Length
 --------------------------------------------------------------------------------
 
--- Always measured in bytes (#body): never fewer than characters, so neither the chat send nor the macro box overflows.
+--[[
+	SendChatMessage rejects anything past 255 bytes. The macro edit box caps at 255
+	too but may be counting characters, so the two units are not known to match.
+	Measure both with #body regardless: a byte count is never smaller than a
+	character count, so it cannot overflow either unit. Never convert one of those
+	checks to a character count.
+]]
 ns.CHAT_MESSAGE_MAX_LENGTH = 255
 
 --------------------------------------------------------------------------------
@@ -68,6 +85,7 @@ ns.TARGET_MARKER_TEXTURE = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_6:
 -- Colors
 --------------------------------------------------------------------------------
 
+-- Raw hex palette. ns.GetColor (Features/Utilities.lua) turns these into escape codes.
 ns.PALETTE = {
 	TITLE = "FFD100", -- Gold: Titles, Headers, Section Names
 	INFO = "00BBFF", -- Blue: Interactions, Toggles, Links, Keybinds, Slash Commands
@@ -146,8 +164,11 @@ ns.CLASSES = {
 ns.BUILTIN_ORDER = { "MageWater", "MageFood", "WarlockHealthstone" }
 
 --[[
-	Keys match ns.COLLECTIONS. Names come from the client, so only the icon lives
-	here, plus NameKey when no item's name fits the whole collection.
+	Virtual items the user configures in options; they resolve to a real item ID
+	at trade time from the partner's level. Keys match ns.COLLECTIONS, which each
+	flavor's Data/<Folder>/Collections-<Folder>.lua declares. Their names come from
+	the client (ns.GetItemConfigName), so only the icon lives here, plus NameKey
+	when no item's name fits the whole collection.
 ]]
 ns.COLLECTION_META = {
 	MageWater = {
