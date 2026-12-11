@@ -216,15 +216,17 @@ local TRUNCATION_SUFFIX = " ..."
 	The macro line for `text`, the list cut at part boundaries until it fits:
 	SendChatMessage rejects a broken item link, and item names can contain commas.
 	nil when even one item leaves it too long, which only the player's own words can do.
+	A period right after {items} is dropped when the list is cut, so the line doesn't end up with four dots.
 ]]
 local function FitMacroBody(text, parts, counts, channelSlash)
 	local full = channelSlash .. ns.FillAnnouncement(text, parts, counts)
 	if #full <= MACRO_BODY_LIMIT then
 		return full, #parts, #full
 	end
+	local cutText = (text:gsub("{items}%.", "{items}"))
 	for kept = #parts - 1, 1, -1 do
 		local list = table.concat(parts, ", ", 1, kept) .. TRUNCATION_SUFFIX
-		local body = channelSlash .. WrapMessage(FillTokens(text, list, counts))
+		local body = channelSlash .. WrapMessage(FillTokens(cutText, list, counts))
 		if #body <= MACRO_BODY_LIMIT then
 			return body, kept, #full
 		end

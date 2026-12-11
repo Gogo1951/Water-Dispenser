@@ -19,7 +19,7 @@
 ### Conjured Food Label
 
 - **Departs from:** game names come from the client, never from `Locales/`.
-- **Instead:** the mage food entry is labelled "Conjured Food", a translated string.
+- **Instead:** the mage food entry is labeled "Conjured Food", a translated string.
 - **Why:** no game item names every food rank, and the rank-1 name, Conjured Muffin, reads as one rank only.
 
 ## Rejected Ideas
