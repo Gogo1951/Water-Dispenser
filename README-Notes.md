@@ -16,14 +16,16 @@
 - **Instead:** each Dispensed Items page shows a line under the Guildies Only toggle naming the player's guild, or saying they have none.
 - **Why:** it names the live guild, and staying on the panel keeps the rows below it from shifting when it changes.
 
-### Announcements Preview
-
-- **Departs from:** OPTIONS PANEL → Example Lines, the line drawn in the color chat would show it.
-- **Instead:** the Announcements panel previews the live macro message in helper silver, with no Example label or chat-channel framing.
-- **Why:** the preview changes with the bags, and in white it reads as the panel's own copy rather than a sample of what the macro will say.
-
 ### Conjured Food Label
 
 - **Departs from:** game names come from the client, never from `Locales/`.
 - **Instead:** the mage food entry is labelled "Conjured Food", a translated string.
 - **Why:** no game item names every food rank, and the rank-1 name, Conjured Muffin, reads as one rank only.
+
+## Rejected Ideas
+
+- **A Given This Session count** in the mini-map menu (or on player tooltips) totaling what was handed out since login. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Showing when you've run dry**, by dimming the mini-map button or printing a chat line when the last of an item goes. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **What your group needs**, the group's share of each item added up from your amounts and shown in the mini-map menu beside what you carry. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Choosing who gets served from the mini-map menu**, the Strangers, Party and Raid switches in a flyout beside Dispense or as rows in its block. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Answering whispers for water**, an automatic whisper back to anyone who asks for water, food or a healthstone while there is some to give. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.

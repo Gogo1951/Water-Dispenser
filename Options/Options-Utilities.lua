@@ -8,18 +8,23 @@ local AceGUI = LibStub("AceGUI-3.0")
 -- Options Kit
 --------------------------------------------------------------------------------
 
--- Every string the shared kit draws, handed over once at load. No panel here has a sound preview or a Reset row.
+-- Every string the shared kit draws, handed over once at load. No panel here has a sound preview.
 ns.OptionsKit.SetText({
 	example = L["SAMPLE_EXAMPLE"],
 	loading = L["LOADING_ITEM"],
 	inCombat = L["CHAT_OPTIONS_IN_COMBAT"],
+	reset = L["OPTIONS_RESET"],
 })
 
 --------------------------------------------------------------------------------
 -- Features
 --------------------------------------------------------------------------------
 
--- One list for the root panel's Features section and the mini-map menu, in this order on both.
+--[[
+	The root panel's Features section and the mini-map menu are one list: Dispense
+	is the menu's block, the rest its More Features rows, in this order on both.
+	setting is a path under ns.db[store]; apply writes it with any side effects.
+]]
 ns.FEATURES = {
 	{
 		store = "profile",
@@ -57,7 +62,7 @@ ns.FEATURES = {
 	{
 		store = "profile",
 		setting = "ShowBagTooltips",
-		name = "TAB_INVENTORY_TOOLTIPS",
+		name = "FEATURE_BAG_ITEM_TOOLTIPS",
 		caption = "OPTIONS_BAG_TOOLTIPS",
 		desc = "OPTIONS_BAG_TOOLTIPS_DESC",
 		apply = function(value)
@@ -71,10 +76,19 @@ ns.FEATURES = {
 --------------------------------------------------------------------------------
 
 --[[
-	The EditBox's accept button says Apply, not OKAY. Its own widget type, never a
-	library patch (AceGUI is re-fetched at package time); built off WidgetRegistry
-	so it stays out of the EditBox pool, and guarded so an AceGUI rename costs only
-	the label.
+	AceGUI's EditBox grows a small accept button once you start typing, labeled
+	with Blizzard's OKAY. "Okay" says nothing about what it will do, so the button
+	says Apply.
+
+	Registered as our own widget type rather than patched into the library: AceGUI
+	is an external, re-fetched at package time, so an edit there would not survive
+	a build -- and the label is Blizzard's global string, which is not ours to
+	change for every other add-on in the client.
+
+	Building on AceGUI.WidgetRegistry's EditBox constructor rather than
+	AceGUI:Create("EditBox") keeps the widget out of the EditBox pool: it is created
+	fresh, and only ever recycled under this type. Guarded throughout, so a future
+	AceGUI that renames its internals costs the label and nothing else.
 ]]
 ns.NUMBER_BOX_WIDGET_TYPE = ns.LOCALE_NAME .. "_NumberBox"
 if AceGUI and AceGUI.WidgetRegistry and AceGUI.WidgetRegistry.EditBox then
@@ -90,7 +104,15 @@ if AceGUI and AceGUI.WidgetRegistry and AceGUI.WidgetRegistry.EditBox then
 	end, 1)
 end
 
--- Counts of individual items. Blank reads as zero ("never"); a non-number is rejected by Validate, never coerced.
+--[[
+	Every amount on the Dispensed Items panel is a free-typed count of individual
+	items, from "1 potion" to "120 water", a range no dropdown short enough to pick
+	from covers.
+
+	Blank reads as zero so clearing a field is a way to say "never", and anything
+	that is not a number at all is rejected by Validate rather than silently
+	becoming one.
+]]
 local NUMBER_MAX = 1000
 
 function ns.OptionsParseCount(value, maxCount)
@@ -109,7 +131,10 @@ function ns.OptionsParseCount(value, maxCount)
 	return number
 end
 
--- maxCount is 1 for a Unique collection, nil otherwise.
+--[[
+	AceConfig shows the returned string and refuses the edit, leaving the old value
+	in place. maxCount is the per-item cap: 1 for unique items, nothing otherwise.
+]]
 function ns.OptionsValidateCount(value, maxCount)
 	if value == nil or value == "" then
 		return true

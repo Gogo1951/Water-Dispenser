@@ -89,7 +89,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {
 How We Got the Data
 
 Last Validated
-	2026-12-02, wago.tools, WoW Forever 1.60.1.71139
+	2026-12-11, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
 	- This file started as a copy of Data/Vanilla/'s, the rows the Forever client loaded before it had a folder of its own.
@@ -177,15 +177,17 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.60.1.71139
-	https://wago.tools/db2/Spell?build=1.60.1.71139
-	https://wago.tools/db2/SpellEffect?build=1.60.1.71139
-	https://wago.tools/db2/SpellLevels?build=1.60.1.71139
-	https://wago.tools/db2/SkillLineAbility?build=1.60.1.71139
-	https://wago.tools/db2/Item?build=1.60.1.71139
-	https://wago.tools/db2/ItemSparse?build=1.60.1.71139
-	https://wago.tools/db2/ItemEffect?build=1.60.1.71139
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71139
+	https://wago.tools/db2/SpellName?build=1.60.1.71346
+	https://wago.tools/db2/Spell?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
+	https://wago.tools/db2/SpellLevels?build=1.60.1.71346
+	https://wago.tools/db2/SkillLineAbility?build=1.60.1.71346
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/SpellCastingRequirements?build=1.60.1.71346
+	https://wago.tools/db2/SpellEquippedItems?build=1.60.1.71346
 
 QuestieDB
 	None.

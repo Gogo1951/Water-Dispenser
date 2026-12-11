@@ -42,6 +42,7 @@ read_globals = {
 	"GetTime",
 	"GetTradePlayerItemInfo",
 	"GetTradePlayerItemLink",
+	"GetTradeTargetItemLink",
 	"hooksecurefunc",
 	"InCombatLockdown",
 	"IsInGroup",

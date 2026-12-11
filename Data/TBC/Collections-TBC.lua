@@ -97,7 +97,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {
 How We Got the Data
 
 Last Validated
-	2026-12-02, wago.tools, TBC Anniversary 2.5.6.70577
+	2026-12-11, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- The class-made supplies Water Dispenser hands out in trades: a mage's conjured water and food, and a warlock's healthstones. Each collection lists every item its conjure spell makes on this client, and every rank of that spell.
@@ -108,7 +108,7 @@ Notes
 	- Each healthstone rank has three items: the stones a warlock makes with 0, 1 and 2 points in Improved Healthstone. They share rank and use level, and each point adds 10% to the heal.
 	- HEALTHSTONE_TALENT_SPELLS holds Improved Healthstone's two ranks, as the passive spells the talent grants, lowest first. The highest one a warlock knows is the rank they took (HealthstoneTalentRank in Features/Group-Spares.lua).
 	- On this client the stones made at 0, 1 and 2 points are three different unique items, so a raid can carry one of each at once and coordinates around which rank each warlock took. That's why the player tooltip states a warlock's rank even when they carry no stone.
-	- Spells holds only the ranks a mage or warlock learns (SkillLineAbility lines 237 and 354). Left out: 8736 Conjure Food and 20018 Create Healthstone (Major), which make class items but no class learns; Conjure Water 29975 and 36879, Create Healthstone 28023 and Ritual of Souls 34143, which make no item; Conjure Water 10143, which makes no item itself but casts a learned rank; and Ritual of Souls (29893), Ritual of Refreshment (43987) and Conjure Refreshment Table (43985), which summon a Soulwell or a refreshment table rather than conjuring into the caster's bags.
+	- Spells holds only the ranks a mage or warlock learns (SkillLineAbility lines 237 and 354). Left out: 8736 Conjure Food and 20018 Create Healthstone (Major), which make class items but no class learns; Conjure Water 29975 and 36879, Create Healthstone 28023 and Ritual of Souls 34143, which make no item; Conjure Water 10143, which makes no item itself but casts a learned rank; and Ritual of Souls (29893), Create Soulwell (29886), Ritual of Refreshment (43987) and Conjure Refreshment Table (43985), which summon a Soulwell or a refreshment table rather than conjuring into the caster's bags.
 	- Items left out: 34062 Conjured Manna Biscuit, which the refreshment table hands out (Conjure Refreshment, 43988) and no Conjure Water or Conjure Food rank makes, so it has no rank to pair with; 30347 Alexander's Test Healthstone and 3249 Conjured test Item, which are test items; and 2071 Deprecated Mountain Spring Water, which isn't a conjured item.
 
 SQL (CMaNGOS)
@@ -183,14 +183,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=2.5.6.70577
-	https://wago.tools/db2/Spell?build=2.5.6.70577
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70577
-	https://wago.tools/db2/SpellLevels?build=2.5.6.70577
-	https://wago.tools/db2/SkillLineAbility?build=2.5.6.70577
-	https://wago.tools/db2/Item?build=2.5.6.70577
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70577
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70577
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/SpellLevels?build=2.5.6.71321
+	https://wago.tools/db2/SkillLineAbility?build=2.5.6.71321
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
+	https://wago.tools/db2/SpellCastingRequirements?build=2.5.6.71321
+	https://wago.tools/db2/SpellEquippedItems?build=2.5.6.71321
 
 QuestieDB
 	None.

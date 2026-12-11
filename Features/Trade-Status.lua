@@ -27,8 +27,10 @@ local function FirstInItemOrder(byKey)
 	return keys[1] and byKey[keys[1]]
 end
 
--- GET_ITEM_INFO_RECEIVED is registered only while a placeholder name is pending.
+-- Item IDs the status line showed with the Loading placeholder; their arrival redraws it with the real names.
 local pendingNames = {}
+
+-- Whether GET_ITEM_INFO_RECEIVED is registered; it is only while a name is pending.
 local watchingNames = false
 
 local function OnItemInfoReceived(_, itemId)
@@ -43,6 +45,7 @@ local function OnItemInfoReceived(_, itemId)
 	ns.RefreshTradeStatus()
 end
 
+-- The client's name, or the Loading placeholder while the item is uncached, watched so the line redraws.
 local function StatusItemName(itemId)
 	local name = C_Item.GetItemInfo(itemId)
 	if name then
@@ -57,7 +60,11 @@ local function StatusItemName(itemId)
 	return format(L["LOADING_ITEM"], itemId)
 end
 
--- Read from the window itself, so a stack dragged in by hand or conjured mid-trade counts too.
+--[[
+	"Added" plus what the player's side of the window holds, read from the window
+	itself so a stack dragged in by hand or conjured mid-trade counts too. With the
+	window empty: the trade-wide note, else the first item the fill held back.
+]]
 function ns.RefreshTradeStatus()
 	local trade = ns.State.Trade
 	if not (trade.Active and ns.TradeUI) then
@@ -101,4 +108,9 @@ function ns.ResetTradeStatus(note)
 	trade.Note = note
 	wipe(trade.HoldReasons)
 	wipe(trade.ShortNotes)
+end
+
+-- Whether the status line is waiting on this item's name, for the Diagnostic Tools event log.
+function ns.IsTradeStatusNamePending(itemId)
+	return pendingNames[itemId] ~= nil
 end

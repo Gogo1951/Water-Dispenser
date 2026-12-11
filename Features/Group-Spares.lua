@@ -7,7 +7,10 @@ local GetColor = ns.GetColor
 -- Constants
 --------------------------------------------------------------------------------
 
--- 25 bytes of headroom for the "<chunk>/<total>|" header.
+--[[
+	Payload budget per message: the client's ceiling less 25 bytes of headroom for
+	the "<chunk>/<total>|" header this file prepends.
+]]
 local MESSAGE_MAX_LENGTH = ns.CHAT_MESSAGE_MAX_LENGTH - 25
 
 -- Healthstones are Common quality; the talent row has no single item to read it from.
@@ -16,6 +19,7 @@ local HEALTHSTONE_QUALITY = 1
 -- Leading pad on each row, matching the other add-ons' tooltip blocks.
 local ROW_INDENT = " "
 
+-- Coalesces a burst of bag changes into one broadcast.
 local BROADCAST_DEBOUNCE = 2
 
 --------------------------------------------------------------------------------
@@ -23,8 +27,11 @@ local BROADCAST_DEBOUNCE = 2
 --------------------------------------------------------------------------------
 
 --[[
+	What each group member last said they would hand over:
 	receivedSpares[playerKey] = { Items = { [itemId] = { Count, ShowQuantity } }, Talent }.
-	Runtime only: nothing another player sends is ever saved.
+
+	Runtime only. Nothing another player told us is ever written to disk, and the
+	table is emptied when we leave a group.
 ]]
 local receivedSpares = {}
 
@@ -33,14 +40,25 @@ local incoming = {}
 
 local broadcastTimer
 
--- An unchanged payload is not resent, so anything that must tell the group again clears lastBroadcast first.
+--[[
+	The last payload actually sent and the channel it went to. Bags settle far more
+	often than the giveaway list changes, so an unchanged list is not repeated;
+	anything that needs the group told again regardless clears lastBroadcast first.
+]]
 local lastBroadcast, lastChannel
 
--- Unit tooltips rebuild about five times a second; uncached, each would walk every bag slot.
+--[[
+	The last offer composed, held until something that could change it schedules a
+	broadcast. The player's own tooltip is built from this, and the game rebuilds a
+	hovered unit tooltip about five times a second, so uncached it would walk every
+	bag slot on each of those refreshes for an answer that has not moved.
+]]
 local cachedOffer
 
+-- A roster change that arrived in combat, replayed on PLAYER_REGEN_ENABLED.
 local rosterChangedInCombat = false
 
+-- A broadcast combat held back, sent on PLAYER_REGEN_ENABLED.
 local broadcastHeldForCombat = false
 
 --------------------------------------------------------------------------------
@@ -48,9 +66,12 @@ local broadcastHeldForCombat = false
 --------------------------------------------------------------------------------
 
 --[[
-	Must match CHAT_MSG_ADDON's sender spelling: "Name-Realm", realm stripped of
-	spaces, hyphens and periods. UnitName gives no realm for the player's own, and
-	GetNormalizedRealmName can be nil during a loading screen.
+	One spelling of a player, "Name-Realm", so the tooltip can match what arrived
+	over the wire. CHAT_MSG_ADDON already reports its sender that way, with the
+	realm normalized: spaces, hyphens and periods stripped. UnitName only returns a
+	realm for a foreign one, so the local realm is filled in from
+	GetNormalizedRealmName, and any realm is stripped the same way, since that call
+	can return nil during a loading screen.
 ]]
 local function UnitKey(unit)
 	local name, realm = UnitName(unit)
@@ -92,7 +113,17 @@ end
 -- Diagnostics reports the rank through this, so its number is the one the group is sent.
 ns.HealthstoneTalentRank = HealthstoneTalentRank
 
--- Empty with Dispense off: someone not dispensing is not offering, and the group is told so.
+--[[
+	Item ID to how many of it this player has to give away, for every item on their
+	Dispensed Items list.
+
+	The counts are ns.BuildTooltipSnapshot's, already net of each item's reserve and
+	already filtered to what this character would actually hand over, so the number
+	the group reads is a number they can ask for.
+
+	Empty while Dispense is switched off. Someone not dispensing is not offering, so
+	their own tooltip drops the block and the group is told they have nothing.
+]]
 local function ComposeOffer()
 	local offer = { Items = {} }
 	if not ns.BuildTooltipSnapshot then
@@ -105,7 +136,11 @@ local function ComposeOffer()
 	for _, entry in ipairs(ns.BuildTooltipSnapshot()) do
 		offer.Items[entry.Id] = { Count = entry.Count, ShowQuantity = entry.IncludeQuantity }
 	end
-	-- Travels with the talent: a warlock with no stone sends no healthstone item, yet the row still prints its 0.
+	--[[
+		The healthstone row's quantity preference travels with the talent rather than
+		with a carried stone: a warlock holding none sends no healthstone item, and the
+		row still has to know whether to print its 0.
+	]]
 	offer.Talent = HealthstoneTalentRank()
 	if offer.Talent then
 		offer.TalentShowQuantity = ns.GetItemIncludeQuantity(ns.db.profile.Items.WarlockHealthstone)
@@ -114,7 +149,7 @@ local function ComposeOffer()
 	return offer
 end
 
--- The tooltip and the broadcast share this table, so neither may write to it.
+-- Both readers, the tooltip and the broadcast, take the same table, so the two can never disagree. Neither writes to it.
 local function BuildOffer()
 	if not cachedOffer then
 		cachedOffer = ComposeOffer()
@@ -131,9 +166,15 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	"<chunk>/<total>|<itemId>:<count>[:0];..", ":0" when quantity is switched off;
-	a warlock adds "H:<rank>[:0]". Chunked so a long list is never silently
-	truncated; a receiver resets its buffer on chunk 1.
+	"<chunk>/<total>|<itemId>:<count>;..", the count being how many they have to give
+	away. An item whose quantity is switched off sends a third field,
+	"<itemId>:<count>:0", left out otherwise so the common case stays short. A warlock
+	also sends "H:<rank>[:0]", their Improved Healthstone rank, which is not an item
+	and so cannot collide with an item chunk.
+
+	Chunked because a player with many configured items overruns one message, and a
+	silently truncated list is worse than a slow one. A receiver resets its buffer on
+	chunk 1, so a broadcast that starts again mid-way simply replaces the old one.
 ]]
 local function EncodeOffer(offer)
 	local parts = {}
@@ -179,7 +220,12 @@ end
 -- Broadcasting
 --------------------------------------------------------------------------------
 
--- Held in combat, where the client can drop addon traffic, and sent when it ends.
+--[[
+	Sends the current offer to the group. Silent when ungrouped (there is nobody to
+	tell) and whenever the payload would repeat what the group already has. In
+	combat, where the client can drop addon traffic, the send waits for combat to
+	end, so a stone used or water handed out mid-fight still reaches the group.
+]]
 local function Broadcast()
 	broadcastTimer = nil
 	if ns.IsInCombat() then
@@ -203,7 +249,15 @@ local function Broadcast()
 	local offer = sharing and BuildOffer() or { Items = {} }
 	local messages = EncodeOffer(offer)
 
-	-- The client throttles addon traffic, so an unchanged list isn't resent; party and raid are different broadcasts.
+	--[[
+		A payload identical to the last one tells the group nothing it does not
+		already have, and the client throttles addon traffic, so a party of dispensers
+		repeating an unchanged list through a dungeon's worth of bag settles delays
+		each other's real updates. The empty offer is covered by the same rule: it
+		clears everyone's tooltip once and is then just as unchanged as any other.
+		The channel is part of the comparison because the same list sent to a party
+		and to a raid are two different broadcasts.
+	]]
 	local payload = table.concat(messages, "\n")
 	if payload == lastBroadcast and channel == lastChannel then
 		return
@@ -258,6 +312,7 @@ local function OnAddonMessage(_, prefix, message, channel, sender)
 		return
 	end
 
+	-- Chunk 1 replaces whatever that player last sent, rather than merging into it.
 	if index == 1 then
 		incoming[sender] = { Items = {} }
 	end
@@ -274,8 +329,15 @@ local function OnAddonMessage(_, prefix, message, channel, sender)
 end
 
 --[[
-	Walks real unit tokens so UnitKey stays the only spelling of a player. A lookup by
-	a self-spelled name that mismatched would silently drop every groupmate's spares.
+	Nothing is kept for players we are no longer grouped with.
+
+	The roster is read through real unit tokens rather than by asking the client to
+	find a player by a name we spelled ourselves. That keeps the whole feature on
+	one assumption, that UnitKey's output matches CHAT_MSG_ADDON's sender spelling,
+	which the tooltip lookup already depends on. A self-spelled lookup would add a
+	second spelling to get right, and getting it wrong is silent: every member reads
+	as ungrouped and their spares are dropped on any roster change, then quietly
+	reappear when everyone rebroadcasts.
 ]]
 local function RosterKeys()
 	local grouped = {}
@@ -327,6 +389,10 @@ local function QualityColor(quality)
 	return ns.ITEM_QUALITY_COLORS[quality or 1] or ns.ITEM_QUALITY_COLORS[1]
 end
 
+--[[
+	The rows for one player, sorted by name. Nil when there is nothing to show, so
+	the caller adds no heading to an empty block.
+]]
 local function BuildRows(offer, isWarlock)
 	local rows = {}
 	local healthstones = 0
@@ -374,7 +440,11 @@ local function AddSpareBlock(tooltip, unit)
 		return
 	end
 
-	-- Own tooltip shows grouped or not: the only way to see what the add-on offers for you.
+	--[[
+		Own tooltip is built from local data and shows everywhere, grouped or not:
+		it is the only way to see what the add-on is offering on your behalf. Anyone
+		else has to be in the group and to have told us something.
+	]]
 	local offer
 	if UnitIsUnit(unit, "player") then
 		offer = BuildOffer()
@@ -391,10 +461,15 @@ local function AddSpareBlock(tooltip, unit)
 		return
 	end
 
-	-- Item names keep their quality color, not the silver other add-ons use for a plain label.
+	--[[
+		The branded line a chat print carries, led by the Short Name: blue name, gray
+		separator, white body. Item names keep their quality color rather than the
+		silver other add-ons use for a plain label, because here the label is an item.
+	]]
 	tooltip:AddLine(" ")
 	tooltip:AddLine(ns.BuildTooltipBrandedLine(L["TOOLTIP_OPEN_TRADE"]))
 	for _, row in ipairs(rows) do
+		-- Quantity switched off keeps the name column and drops the number.
 		tooltip:AddDoubleLine(
 			ROW_INDENT .. "|cff" .. QualityColor(row.Quality) .. row.Name .. "|r",
 			row.Amount and (GetColor("TEXT") .. row.Amount .. "|r") or ""
@@ -404,9 +479,15 @@ local function AddSpareBlock(tooltip, unit)
 end
 
 --[[
-	Pick the path by HasScript, never by TooltipDataProcessor's presence: TBC ships it,
-	but GameTooltip never passes through it. On Forever, hooking OnTooltipSetUnit
-	throws and kills the rest of login. The post-call is gated to GameTooltip to match.
+	Two hook paths, one live per client, picked by whether GameTooltip still has the
+	OnTooltipSetUnit script. Era and TBC Anniversary do, and their GameTooltip never
+	passes through TooltipDataProcessor -- TBC ships that table, but a post-call
+	there never fires for GameTooltip. Forever runs the Retail engine, which has no
+	OnTooltipSetUnit script at all (hooking it throws and takes the rest of login
+	setup down with it) and builds every tooltip through TooltipDataProcessor.
+
+	The post-call fires for every tooltip showing a unit; the script hook only ever
+	covered GameTooltip, so the modern path is gated to it to match.
 ]]
 local function OnUnitTooltip(tooltip)
 	-- Before GetUnit: in combat on Forever, the unit it returns can be a hidden value.
@@ -460,8 +541,11 @@ local function CopyOffer(offer)
 end
 
 --[[
-	For the Inventory Tooltips report. The roster comes from RosterKeys, so a spelling
-	mismatch shows as a sender with no roster match. Never builds the offer (a bag scan).
+	What the group channel has seen, copied for the Diagnostic Tools Inventory
+	Tooltips report. The roster comes from RosterKeys, the walk the prune relies on,
+	so a groupmate whose messages arrive under another spelling shows as a sender
+	with no roster match. Never builds the offer, which scans the bags; LastBroadcast
+	is what the group was actually told.
 ]]
 function ns.GetGroupSparesState()
 	local roster = {}
@@ -505,6 +589,7 @@ function ns.InitGroupSpares()
 	HookTooltip()
 
 	ns.RegisterEvent("CHAT_MSG_ADDON", OnAddonMessage)
+	-- Bag changes settle into one broadcast; BAG_UPDATE_DELAYED fires once per batch.
 	ns.RegisterEvent("BAG_UPDATE_DELAYED", ScheduleBroadcast)
 	ns.RegisterEvent("GROUP_ROSTER_UPDATE", OnRosterUpdate)
 	ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
@@ -523,7 +608,10 @@ function ns.InitGroupSpares()
 	ns.RegisterEvent("SPELLS_CHANGED", ScheduleBroadcast)
 end
 
--- A rule can change what the list means without changing the list, so the skip is cleared.
+--[[
+	ns.RefreshGiveaways rebroadcasts through this after a rule changes. A rule can
+	change what the list means without changing the list, so the skip is cleared.
+]]
 function ns.RefreshGroupSpares()
 	lastBroadcast = nil
 	ScheduleBroadcast()

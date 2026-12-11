@@ -93,7 +93,7 @@ ns.HEALTHSTONE_TALENT_SPELLS = {
 How We Got the Data
 
 Last Validated
-	2026-12-02, wago.tools, Classic Era 1.15.9.70576
+	2026-12-11, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- Only Season of Discovery realms build this file, so it returns before declaring anything on any other Classic Era realm, which builds Data/Vanilla/'s copy instead.
@@ -182,14 +182,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70576
-	https://wago.tools/db2/Spell?build=1.15.9.70576
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70576
-	https://wago.tools/db2/SpellLevels?build=1.15.9.70576
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70576
-	https://wago.tools/db2/Item?build=1.15.9.70576
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70576
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70576
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellLevels?build=1.15.9.71313
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.71313
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellCastingRequirements?build=1.15.9.71313
+	https://wago.tools/db2/SpellEquippedItems?build=1.15.9.71313
 
 QuestieDB
 	None.

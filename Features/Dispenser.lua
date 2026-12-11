@@ -19,28 +19,47 @@ local noneActiveWarned = false
 local acceptedOffer = nil
 
 --[[
-	conjureWatch[itemId][bag:slot] = count. Up here because FillTrade reads it too:
+	Bag slots a mid-trade conjure is waiting to place, as [itemId][bag:slot] = count.
+	Declared up here rather than beside PlaceConjured because FillTrade reads it too:
 	a shaping split makes a slot appear, which the watch would misread as a cast.
 ]]
 local conjureWatch = {}
 
 --[[
-	placedThisTrade[itemId][bag:slot] = count. The trade API lags a placement by a
-	round trip and the slot lock fires a bag update first, so without this a pass
-	hands over a second stack. A recorded slot no longer locked has left the window.
+	Bag slots this trade's fill has put in the window, as
+	placedThisTrade[itemId][bag:slot] = count.
+
+	The trade API is the record of what is offered, but it lags: ClickTradeButton is
+	a server round trip, and the lock it puts on the bag slot fires a bag update
+	before the acknowledgement lands. A pass running in that gap would read the
+	target as unmet and hand over a second stack. This record closes the gap. A
+	recorded slot that is no longer locked has left the window -- the server
+	refused it, or the player took it back out -- and is forgotten on the next read.
 ]]
 local placedThisTrade = {}
 
 -- Whether this trade has had its one lockbox pass (see OfferLockbox).
 local lockboxDone = false
 
+--[[
+	The partner putting an item in takes ours back out, once per trade (see
+	OnTradeTargetItemChanged). steppedAside then holds off unforced fills until
+	Fill Trade Window, so a later bag update doesn't put them straight back.
+]]
+local stepAsideDone = false
+local steppedAside = false
+
 --------------------------------------------------------------------------------
 -- Combat Notices
 --------------------------------------------------------------------------------
 
 --[[
-	Without this the add-on looks broken rather than blocked. Abandoned, never
-	queued: a trade window doesn't survive a fight.
+	Tells the player why nothing filled. Not a warning about something that might
+	go wrong: the attempt has already failed, and without this the add-on looks
+	broken rather than blocked.
+
+	A fill blocked by combat is abandoned, never queued. A trade window does not
+	stay open through a fight, so there is nothing worth replaying afterwards.
 ]]
 local function PrintCombatBlocked()
 	if ns.db and ns.db.profile.CombatNotifications then
@@ -53,8 +72,10 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	The only writer of Dispense: the Dispense panel, the Features switch, the
-	mini-map Toggle row and Left-Click all route here, so none forgets a step.
+	The only place the master Dispense switch is written. The Dispense panel's toggle,
+	the front page's Features switch and the mini-map menu's Toggle row all route
+	through here, so none can pick up a step another forgets: telling the group what
+	is on offer, and repainting every panel and the open menu.
 ]]
 function ns.SetDispense(value)
 	if not ns.db then
@@ -106,8 +127,15 @@ local function PickScope()
 end
 
 --[[
-	Items in the player's trade slots by config key, and trade slots per item ID:
-	the slot tally tells a locked bag slot in the window from one still mid-move.
+	How many individual items the player's own trade slots hold, grouped by config
+	key (collection key for built-ins, item-ID key for user items), and how many
+	trade slots each item ID occupies.
+
+	A non-forced refill subtracts the counts from the target so a mid-trade restock
+	tops up instead of over-filling; the same counts are what the session budget is
+	measured in, and are the snapshot credited when a trade goes through. The slot
+	tally is what lets the fill tell a locked bag slot that is in the window from
+	one that is still mid-move.
 ]]
 local function CountOffered()
 	local items, slotsByItem = {}, {}
@@ -135,9 +163,15 @@ local function CountOffered()
 end
 
 --[[
-	CountOffered's two shapes from placedThisTrade, pruning slots that left the
-	window. FillTrade takes the larger per key: the API misses an unacknowledged
-	placement, this misses a hand-dragged stack, so each is a lower bound.
+	What this trade's own placements still hold in the window, in the same two
+	shapes as CountOffered, read from placedThisTrade with stale entries pruned: a
+	recorded slot that is unlocked, empty, or holding something else has left the
+	window.
+
+	The two views are reconciled by taking the larger per key. The trade API
+	misses a placement until the server acknowledges it; this record misses a stack
+	the player dragged in by hand. Each is a lower bound on the truth, so the larger
+	is the closer one, and both err toward giving less.
 ]]
 local function PendingOffer()
 	local items, slotsByItem = {}, {}
@@ -167,10 +201,23 @@ local function PickupWhole(bag, slot)
 end
 
 --[[
-	Returns placed, full; only `full` (no trade slot open) ends the pass. Checked
-	before lifting, since nothing comes back out of a trade slot: lifting a locked
-	slot is a silent no-op that must not count as placed, a changed count means a
-	fresh pass is on its way, and an empty cursor after pickup proves nothing lifted.
+	Places (bag, slot)'s whole contents into trade slot tradePos, or the next open
+	one.
+
+	Returns placed, full. `placed` means the slot was lifted and dropped into the
+	window. `full` means no trade slot was open, which ends the pass: nothing else
+	will fit either. Both false means this one slot could not be used and the fill
+	moves on to the next.
+
+	Everything is checked *before* the slot is disturbed, because nothing comes back
+	out of a trade slot (README-Technical, Pitfalls). A locked slot is already in the
+	window or still mid-move, and lifting one is a silent no-op that must never count
+	as a placement, or the fill believes it handed over a stack that never left the
+	bag and stops one short. A count that no longer matches the scan means the bag
+	changed under the pass; the update that changed it re-enters the fill with a
+	fresh scan, so the slot is left to that pass. The cursor is the last word: pickup
+	is the only thing that puts an item on it, so an empty cursor after pickup is
+	proof nothing was lifted.
 ]]
 local function PlaceStack(bag, slot, expectedCount, tradePos)
 	local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -291,10 +338,26 @@ function ns.FillTrade(forced)
 		return
 	end
 
+	-- Fill Trade Window brings the items back after a step-aside; nothing else does.
+	if forced then
+		steppedAside = false
+	elseif steppedAside then
+		return
+	end
+
 	--[[
-		Something on the cursor is the player's, and every path below reaches for the
-		cursor. This fires exactly while they move things mid-trade (a pickup locks a
-		slot: a bag update). MissingStack books a re-run on their next drop.
+		Something already on the cursor is the player's, and every path below reaches for
+		the cursor itself -- ClearTrade, PlaceStack's pickup, ShapeStack's merge, the
+		split. Filling now would drop what they were holding. The window is not a narrow
+		one either: picking an item up locks its slot, which is a bag update, which is
+		what re-enters this function, so this fires exactly while they are moving things
+		by hand mid-trade.
+
+		The latch is what makes standing down free. It normally means a stack was owed
+		and not met, and all it drives is a re-run of the fill -- so setting it here
+		books the pass to run again, and their next drop is the update that runs it. It
+		has to be set on the way out rather than left to the scan below, which never
+		gets to run.
 	]]
 	if GetCursorInfo() then
 		if ns.diagnostics and ns.diagnostics.logging then
@@ -321,7 +384,13 @@ function ns.FillTrade(forced)
 	-- Ahead of the items: it takes a slot of its own, and the cursor is still free.
 	OfferLockbox()
 
-	-- A forced fill has just cleared the window; its still-locked slots read as mid-move below.
+	--[[
+		What is already in the window, from the trade API and from this trade's own
+		placements, the larger per key (see PendingOffer). A forced fill has just
+		cleared the window and forgotten its placements, so nothing counts against
+		it; the cleared slots stay locked until the server says so, and read as
+		mid-move below until then.
+	]]
 	local offeredItems, offeredSlots, pendingSlots = {}, {}, {}
 	if not forced then
 		local pendingItems
@@ -334,6 +403,7 @@ function ns.FillTrade(forced)
 		end
 	end
 
+	-- Count of items enabled for the player's class, so a forced fill can report when none is.
 	local activeForPlayer = 0
 
 	for configId, itemConfig in pairs(ns.db.profile.Items) do
@@ -341,7 +411,12 @@ function ns.FillTrade(forced)
 		if isActive then
 			activeForPlayer = activeForPlayer + 1
 		end
-		-- Kept out of activeForPlayer on purpose: an item held back by place or partner is still set up for the class.
+		--[[
+			Both gates are kept out of activeForPlayer on purpose: that count drives the
+			"nothing is set up for your class" hint, and an item held back only because
+			you are not in an instance, or because this particular partner is not a
+			guildmate, is very much set up for your class.
+		]]
 		local canDistribute = isActive
 			and ns.IsItemDistributableNow(itemConfig)
 			and ns.IsItemAllowedForPartner(itemConfig, trade.Guild)
@@ -360,18 +435,32 @@ function ns.FillTrade(forced)
 		end
 		needed = needed - (offeredItems[configId] or 0)
 
-		-- The window counts against the cap: credit lands only on a completed trade, so a re-fill would give twice.
+		--[[
+			The Maximum per Player budget is in items too, so it simply clamps the target
+			rather than being tracked alongside it. What is already in the window counts
+			against it: the credit only happens on a completed trade, so without this a
+			re-fill would let the same offer through twice.
+		]]
 		local sessionCap = ns.GetItemSessionCap(itemConfig)
 		if sessionCap and trade.Partner then
 			local budget = sessionCap - ns.GivenThisSession(configId, trade.Partner) - (offeredItems[configId] or 0)
 			if budget < needed then
+				--[[
+					Say so when the cap is what empties the trade, rather than leaving the
+					player staring at a window that filled itself with nothing. This is the
+					same reasoning as the combat notice: the attempt has already failed, and
+					silence makes the add-on look broken instead of obedient. Latched per item
+					per trade, since a fill re-runs on every bag update.
+				]]
 				if budget <= 0 and needed > 0 then
 					holdReasons[configId] = format(L["TRADE_STATUS_CAPPED"], ns.TradePartnerName(), name)
 				end
 				if budget <= 0 and needed > 0 and ns.ClaimSessionCapNotice(configId) then
 					--[[
-						Not gated on MissingStackWarnings: that ships off, and this is the one line
-						explaining an empty window. Latched per item per trade.
+						Not gated on MissingStackWarnings. That setting ships off, and this is the
+						one line explaining why a trade window the player expected to fill sits
+						empty -- behind an opt-in, the cap looks like the add-on being broken.
+						Latched per item per trade, so it is said once.
 					]]
 					ns:PrintMessage(format(L["CHAT_PLAYER_CAP_REACHED"], name, ns.TradePartnerName(), sessionCap))
 				end
@@ -380,14 +469,22 @@ function ns.FillTrade(forced)
 		end
 
 		if needed > 0 then
-			-- Built-in collections are exempt: conjured items report bound but trade.
+			--[[
+				Soulbound slots can't be traded. Skip them for user-added items; built-in
+				collections are exempt (conjured items report bound but trade fine).
+			]]
 			local skipBound = ns.COLLECTIONS[configId] == nil
 
 			-- reportInv backs the missing-stack warning.
 			local entries, bestOverallId, reportInv
 
 			if ns.COLLECTIONS[configId] then
-				-- The partner-level cap is intrinsic here, so FactorLevel governs user-added items only.
+				--[[
+					Collections always dispense the best rank the partner can actually use --
+					water/food above their level is useless to them -- and cascade down through
+					lower usable ranks when the best one runs short. The partner-level cap is
+					intrinsic here, so FactorLevel only governs user-added items below.
+				]]
 				local levelLimit = (trade.Level and trade.Level > 0) and trade.Level or nil
 				entries = ns.UsableRankEntries(configId, levelLimit)
 				-- The reserve guards only the player's top-tier stash, so it's resolved without the partner-level cap.
@@ -426,6 +523,15 @@ function ns.FillTrade(forced)
 				end
 			end
 
+			--[[
+				Fill from the resolved entries, best rank first. A trade slot takes a whole
+				bag slot, so the job is to cover `needed` items out of the slots on hand in
+				as few trade slots as it takes -- ideally one. Whole slots go in only when
+				they do not fragment the offer: a full stack, or the exact remainder.
+				Anything else is shaped in the bags first (ShapeStack) and handed over on
+				the pass after it lands, so a partner owed two doesn't see two slots of one
+				while the bags can be shaped.
+			]]
 			local aborted, inFlight = false, false
 			for _, entry in ipairs(entries) do
 				if needed <= 0 or aborted then
@@ -435,9 +541,16 @@ function ns.FillTrade(forced)
 				local keep = (entry.Id == bestOverallId) and ns.GetItemReserve(itemConfig) or 0
 
 				--[[
-					A locked slot is in the window or mid-move: never available, or the offered
-					ones count twice. Locked slots beyond what the window accounts for are moves
-					in flight, so this rank waits for their bag update.
+					A locked slot is off the table: with a trade open it is either already
+					sitting in the window or still settling from a move, and either way it is
+					not something this pass can hand over. The offered ones were subtracted
+					from `needed` above; listing them here as well would count the same items
+					twice, once as given and once as still available.
+
+					Locked slots beyond the ones the window accounts for are moves still in
+					flight -- a split landing, a merge settling, a cleared window unlocking.
+					Their bag update is on its way and re-enters the fill with a fresh scan, so
+					this rank waits for it rather than filling around what is about to land.
 				]]
 				local slots = {}
 				local onHand, available, locked = 0, 0, 0
@@ -458,7 +571,12 @@ function ns.FillTrade(forced)
 					break
 				end
 
-				-- A bound copy of a user item counts toward the reserve, never toward the offer.
+				--[[
+					What this rank may part with at all: the reserve takes its share of what is
+					in hand, and no more can go than the tradable slots hold. A bound copy of a
+					user item counts toward the reserve it is staying home for, but never toward
+					the offer.
+				]]
 				local giveable = math.min(onHand - keep, available)
 				-- Bag and slot break the tie, so the comparator is a strict ordering table.sort can't fault on.
 				table.sort(slots, function(a, b)
@@ -472,9 +590,13 @@ function ns.FillTrade(forced)
 				end)
 
 				--[[
-					Whole slots only when they don't fragment the offer: a full stack, or
-					exactly what's owed. `Full` is true while the stack size is uncached, so a
-					cold cache still places.
+					Whole slots first, biggest first, but only ones that do not fragment the
+					offer: a full stack, or a slot holding exactly what is still owed. A loose
+					1 inside a target of 2 waits, and the shaping below builds the 2, rather
+					than going in beside a second 1 split off on the next pass.
+
+					`Full` is true while the stack size is uncached, so a cold cache places any
+					slot no larger than what is owed rather than refusing to place anything.
 				]]
 				local spent = {}
 				for index, bagEntry in ipairs(slots) do
@@ -497,7 +619,16 @@ function ns.FillTrade(forced)
 					end
 				end
 
-				-- Never shape while a conjure is watched: PlaceConjured would hand the shaped slot over as a cast.
+				--[[
+					Still short: shape one stack of exactly what is owed, capped at a full
+					stack, out of the slots not used this pass. The bag update the move causes
+					re-enters the fill, where the shaped slot is an exact match above.
+
+					Not while a conjure is waiting to be placed. A split or merge makes a slot
+					appear or grow, and PlaceConjured offers any slot that did since its
+					snapshot, so it would hand the result over as though the player had just
+					cast it. The conjure lands first and the bag update after it comes back here.
+				]]
 				local want = math.min(needed, giveable)
 				if entry.StackSize and entry.StackSize > 0 and want > entry.StackSize then
 					want = entry.StackSize
@@ -522,7 +653,12 @@ function ns.FillTrade(forced)
 					if moved or waiting then
 						inFlight = true
 					else
-						-- Can't shape: hand over what fits as it is. Several slots is worse than one, but better than none.
+						--[[
+							The bags cannot be shaped: the move budget is spent, the client will not
+							split, or one loose slot is all there is. Hand over what fits as it is,
+							so the partner still gets what the bags can give -- several slots is
+							worse than one, but better than none.
+						]]
 						for _, bagEntry in ipairs(loose) do
 							local room = math.min(needed, giveable)
 							if room <= 0 then
@@ -554,7 +690,11 @@ function ns.FillTrade(forced)
 					shortNotes[configId] = format(L[shortKey], needed, name)
 					holdReasons[configId] = holdReasons[configId] or shortNotes[configId]
 				end
-				-- A move in flight isn't a shortfall: a warning now would be contradicted next pass.
+				--[[
+					A move in flight is not a shortfall -- the items exist and a slot of the
+					right size is on its way -- so it must not print a warning the next pass
+					will contradict. A refused split has already said its own piece.
+				]]
 				if ns.db.profile.MissingStackWarnings and not inFlight then
 					ReportMissing(configId, reportInv, needed)
 				end
@@ -575,6 +715,12 @@ end
 --------------------------------------------------------------------------------
 
 --[[
+	Conjured items arrive in small partial stacks, and shaping cannot invent items
+	the player does not have yet, so casting mid-trade would otherwise show nothing
+	until enough casts had piled up. Instead the bag slots holding that spell's
+	items are snapshotted at cast time, and whatever grew by the next bag update
+	goes into the window as-is.
+
 	The conjured slot bypasses the reserve, the session cap and the per-class
 	counts: casting into an open trade is the player saying to hand it over.
 ]]
@@ -680,6 +826,8 @@ local function OnTradeShow()
 	ns.ResetShaping()
 	wipe(placedThisTrade)
 	lockboxDone = false
+	stepAsideDone = false
+	steppedAside = false
 	ns.ResetSessionCapNotices()
 	-- OnBagUpdate fills on this flag, so a leftover would fill this trade past a declined auto-fill.
 	ns.State.MissingStack = false
@@ -709,10 +857,17 @@ local function OnTradeShow()
 end
 
 --[[
-	Snapshot on the player's own accept, never both sides: when the partner accepted
-	first the trade completes with no (1,1) update, and the partner toggling theirs
-	would wipe a good snapshot. A trade failing at the last instant is credited
-	anyway; for a cap, erring toward giving less is safe.
+	Snapshot on the *player's* own accept, never on both sides, and credit it to the
+	session ledger when the window closes. When the partner has accepted first and
+	the player clicks second, the server completes the trade immediately and
+	TRADE_CLOSED arrives with no (1,1) update ever firing: a both-sides snapshot
+	never happens, so nothing is credited and the session cap silently never
+	accumulates. Watching one side also survives the partner toggling theirs, which
+	fires further updates that would wipe a good snapshot.
+
+	A trade that fails at the last instant is credited anyway, spending budget the
+	partner never received: for a cap, erring toward giving less is the safe
+	direction.
 ]]
 local function OnTradeAcceptUpdate(_, playerAccepted)
 	if playerAccepted == 1 then
@@ -720,6 +875,48 @@ local function OnTradeAcceptUpdate(_, playerAccepted)
 	else
 		acceptedOffer = nil
 	end
+end
+
+-- Takes only our dispensed items out of the trade, leaving anything placed by hand. Returns whether it took any.
+local function TakeBackDispensed()
+	local tookAny = false
+	for slot = 1, MAX_TRADABLE_ITEMS do
+		local link = GetTradePlayerItemLink(slot)
+		local itemId = link and tonumber(link:match("item:(%d+)"))
+		if itemId and ns.GetItemConfigKey(itemId) ~= nil then
+			ClearCursor()
+			ClickTradeButton(slot)
+			tookAny = true
+		end
+	end
+	ClearCursor()
+	-- Cleared slots stay locked until acknowledged; unrecorded, they read as in flight and the next pass waits.
+	wipe(placedThisTrade)
+	return tookAny
+end
+
+--[[
+	A partner putting something in is usually buying or swapping, not asking for
+	food, so ours come back out once with a note; items the player placed by hand
+	stay. Slot 7 is their Will not be traded slot and doesn't count, and our
+	lockbox there is left alone.
+]]
+local function OnTradeTargetItemChanged(_, slot)
+	if not ns.State.Trade.Active or ns.IsInCombat() or stepAsideDone then
+		return
+	end
+	if not slot or slot < 1 or slot > MAX_TRADABLE_ITEMS or not GetTradeTargetItemLink(slot) then
+		return
+	end
+
+	if not TakeBackDispensed() then
+		return
+	end
+
+	stepAsideDone = true
+	steppedAside = true
+	ns.ResetTradeStatus(format(L["TRADE_STATUS_PARTNER_ADDED"], ns.TradePartnerName()))
+	ns.RefreshTradeStatus()
 end
 
 local function OnTradeClosed()
@@ -742,6 +939,8 @@ local function OnTradeClosed()
 	trade.Status = nil
 	ns.ResetTradeStatus(nil)
 	ns.State.MissingStack = false
+	stepAsideDone = false
+	steppedAside = false
 
 	wipe(conjureWatch)
 	ns.StopShapeSettling()
@@ -767,7 +966,10 @@ local function OnBagUpdate()
 		return
 	end
 
-	-- The event log excludes BAG_UPDATE as a firehose; log the firings acted on.
+	--[[
+		This handler is the only thing that acts on BAG_UPDATE, which the event log
+		excludes as a firehose; write the firings it acts on back into the log.
+	]]
 	if ns.diagnostics and ns.diagnostics.logging then
 		ns:LogEventNow("BAG_UPDATE")
 	end
@@ -821,6 +1023,11 @@ function ns.GetFillState()
 	return state
 end
 
+-- For the Trade & Fill report: the step-aside and lockbox gates this trade has passed.
+function ns.GetTradeGates()
+	return { StepAsideDone = stepAsideDone, SteppedAside = steppedAside, LockboxDone = lockboxDone }
+end
+
 --------------------------------------------------------------------------------
 -- Initialization
 --------------------------------------------------------------------------------
@@ -833,6 +1040,7 @@ function ns.InitDispenser()
 	ns.RegisterEvent("TRADE_ACCEPT_UPDATE", OnTradeAcceptUpdate)
 	-- The status line reads the window itself, and a placement only shows there once the server acknowledges it.
 	ns.RegisterEvent("TRADE_PLAYER_ITEM_CHANGED", ns.RefreshTradeStatus)
+	ns.RegisterEvent("TRADE_TARGET_ITEM_CHANGED", OnTradeTargetItemChanged)
 	ns.RegisterEvent("BAG_UPDATE", OnBagUpdate)
 	-- Fires on login and any spellbook change. Not LEARNED_SPELL_IN_TAB: redundant, and invalid on TBC (2.5.5).
 	ns.RegisterEvent("SPELLS_CHANGED", OnSpellsChanged)

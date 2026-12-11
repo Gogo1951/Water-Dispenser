@@ -14,7 +14,12 @@ local function MakeButton(parent, anchorTo, anchorPos, yOffset)
 	return button
 end
 
--- Parented to UIParent, only anchored to the trade frame, and insecure: it shows and hides freely in combat.
+--[[
+	A small panel beside the trade window holding Clear and Fill. It stays
+	parented to UIParent and only anchors to the trade frame (matching its strata
+	so it sits clickable beside it). The buttons are insecure, so the panel can be
+	shown and hidden freely with no combat restrictions.
+]]
 local function CreateTradeUI()
 	local frame = CreateFrame("Frame", nil, UIParent)
 	frame:SetSize(176, 60)
@@ -33,6 +38,7 @@ local function CreateTradeUI()
 		ns.FillTrade(true)
 	end)
 
+	-- What the window holds, or why the fill held back. Never printed to chat.
 	local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	status:SetPoint("TOPLEFT", fillButton, "BOTTOMLEFT", 0, -8)
 	status:SetWidth(176)

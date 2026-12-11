@@ -37,9 +37,12 @@ local function CarriesAny(itemIds)
 end
 
 --[[
-	A unique item skips a tier already carried, so the next press makes the tier below,
-	not an error. The fallback (second return true) is the lowest rank known, since
-	casting an untrained rank silently does nothing.
+	The rank a conjure button casts for a partner of this level: the best rank the
+	player knows whose item the partner can use. A unique item (the healthstone)
+	skips a rank already carried, so the next press makes the tier below rather than
+	an error. With no rank fitting, the lowest rank the player actually knows, since
+	casting an untrained rank silently does nothing. The second return is true when
+	that fallback chose it.
 ]]
 function ns.GetConjureSpell(key, partnerLevel)
 	local list = RANKS[key]
@@ -66,16 +69,25 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	Secure buttons protect their parent, so the holder is parented to UIParent and placed
-	by screen position, never anchored to Fill: that would protect the trade panel and
-	TradeFrame too. Both click strokes are registered: ActionButtonUseKeyDown picks one,
-	and a single-stroke button never fires on the other.
+	Secure buttons, so they live in their own holder parented to UIParent: a frame
+	with protected children becomes protected itself, and the trade panel has to
+	stay free to show and hide at any time. Attributes, visibility and position
+	only ever change out of combat.
+
+	The holder is placed under Fill by screen position, never anchored to it: a
+	protected frame anchored to another protects that frame too, and with it the
+	trade panel and the Blizzard trade window it anchors to.
+
+	Registered for both up and down clicks. Every client decides whether a secure
+	button acts on the down or the up stroke from the ActionButtonUseKeyDown
+	setting, and a button registered for one stroke only never fires when the
+	setting picks the other.
 ]]
 local holder
 local buttons = {}
 local pendingHide = false
 
--- [key] = { Row, Fallback }, for the button tooltip and the context probe.
+-- What each button casts right now, for its tooltip and the context probe: [key] = { Row, Fallback }.
 ns.conjureChoices = {}
 
 local function ShowButtonTooltip(button)

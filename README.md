@@ -37,11 +37,11 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 * **One Click, Whole Raid Knows** // The `- Dispenser` macro posts what you have left to give, with clickable item links.
 * **Always the Right Channel** // Say when solo, Party, Raid, or Instance in a group, with counts straight from your bags.
-* **Your Call** // Don't want the macro? Switch it off and it's gone.
+* **Say It Your Way** // Write your own message, send it in another language, or switch the macro off.
 
-> Sample Messages
+Sample Messages
 
-> **Click the `- Dispenser` Macro, Raid:** I have [Conjured Crystal Water] x120 and [Conjured Cinnamon Roll] x60. Open trade! // Water Dispenser
+**Click the `- Dispenser` Macro, Raid:** I have [Conjured Crystal Water] x120 and [Conjured Cinnamon Roll] x60. Open trade! // Water Dispenser
 
 ## Setup
 
@@ -55,9 +55,9 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 ### Mini-map Button
 
-| Action              | What Happens            |
-| ------------------- | ----------------------- |
-| Hover or Left-Click | Opens the mini-map menu |
+| Action                                | What Happens            |
+| ------------------------------------- | ----------------------- |
+| Left-Click, or rest your cursor on it | Opens the mini-map menu |
 
 The menu turns Dispense on or off, lists what you have left to give, and holds the switches for the macro and tooltips.
 
@@ -71,7 +71,7 @@ The menu turns Dispense on or off, lists what you have left to give, and holds t
 
 ## Testing & Localization Status
 
-🔴 World of Warcraft // 12.1.0
+🔴 World of Warcraft // 12.1.7
 
 🟢 Mists of Pandaria Classic // 5.5.4
 
