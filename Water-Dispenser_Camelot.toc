@@ -55,8 +55,8 @@ Locales/zhTW.lua
 # Data
 Data/Flavor.lua
 Data/Data.lua
-Data/Message-Languages.lua
 Data/Camelot/Collections-Camelot.lua
+Data/Message-Languages.lua
 Data/Default-Settings.lua
 
 # Water Dispenser

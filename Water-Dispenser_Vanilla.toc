@@ -55,9 +55,9 @@ Locales/zhTW.lua
 # Data
 Data/Flavor.lua
 Data/Data.lua
-Data/Message-Languages.lua
 Data/Vanilla/Collections-Vanilla.lua
 Data/Discovery/Collections-Discovery.lua
+Data/Message-Languages.lua
 Data/Default-Settings.lua
 
 # Water Dispenser
