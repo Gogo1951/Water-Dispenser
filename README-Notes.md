@@ -40,6 +40,12 @@
 - **Instead:** the window beside the trade window ends as the mini-map menu does, with a spacer, a separator, and the Options line, which opens the options panel on a click.
 - **Why:** the maintainer wants the window's settings reached the same way as from the mini-map menu.
 
+### Unstriped Amount Table
+
+- **Departs from:** WINDOWS → Tables, a list of three or more rows stripes.
+- **Instead:** the class rows of each Dispensed Items page's amount table carry no stripes.
+- **Why:** the maintainer saw the stripes in game and had them taken out.
+
 ## Rejected Ideas
 
 - **A Given This Session count** in the mini-map menu (or on player tooltips) totaling what was handed out since login. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
@@ -48,4 +54,5 @@
 - **Choosing who gets served from the mini-map menu**, the Strangers, Party and Raid switches in a flyout beside Dispense or as rows in its block. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Answering whispers for water**, an automatic whisper back to anyone who asks for water, food or a healthstone while there is some to give. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Starting Maximum per Player counts over** before you log out or reload, either with a Start Over button beside Maximum per Player on each item's page or by letting each player's count run out an hour after their first trade. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Striping every second class in the amount table** on each Dispensed Items page. Answer: Take it out. Why: the maintainer saw it in game and turned it down.
 - **A list of players never to fill trades for**, names on the Dispense page whose trades open empty, with the trade panel saying why. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
