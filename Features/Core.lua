@@ -185,7 +185,7 @@ end
 	MIGRATION (remove after 2027-01-10): before Send Messages In, the announcement
 	macro always spoke the client's language. A profile with the macro on keeps
 	announcing in that language: it gets the client's locale as its message language
-	and, where no text was saved, that language's default. Reads the raw saved table
+	and, where no closing line was saved, that language's default. Reads the raw saved table
 	before AceDB fills in defaults; runs once per account, so a later pick of English sticks.
 ]]
 local function MigrateMessageLanguage()
@@ -207,15 +207,45 @@ local function MigrateMessageLanguage()
 			-- The macro ships on, so an unsaved switch is on.
 			if announcements.Enabled ~= false then
 				profile.messageLanguage = locale
-				if announcements.Message == nil then
-					announcements.Message = ns.GetDefaultAnnouncement(locale)
+				if announcements.Closing == nil then
+					announcements.Closing = ns.GetDefaultClosing(locale)
 				end
 			end
 		end
 	end
 end
 
+--[[
+	MIGRATION (remove after 2027-03-13): the announcement's Message box, with its
+	{items}, {water} and {food} tokens, gave way to a closing line after a list
+	sentence the add-on writes. Old wording can't be split reliably, so it is
+	cleared. A profile that sends in another language gets that language's
+	default closing line; an English one falls back to the built-in default.
+	Reads the raw saved table before AceDB fills in defaults.
+]]
+local function MigrateAnnouncementClosing()
+	local sv = _G[ns.SAVED_VARIABLES_NAME]
+	if type(sv) ~= "table" then
+		return
+	end
+	for _, profile in pairs(type(sv.profiles) == "table" and sv.profiles or {}) do
+		local announcements = type(profile) == "table" and profile.Announcements
+		if type(announcements) == "table" and announcements.Message ~= nil then
+			announcements.Message = nil
+			local language = profile.messageLanguage
+			if
+				announcements.Closing == nil
+				and language ~= ns.DEFAULT_MESSAGE_LANGUAGE
+				and ns.GetMessageLanguageInfo(language)
+			then
+				announcements.Closing = ns.GetDefaultClosing(language)
+			end
+		end
+	end
+end
+
 local function SetupDatabase()
+	MigrateAnnouncementClosing()
 	MigrateMessageLanguage()
 	ns.db = LibStub("AceDB-3.0"):New(ns.SAVED_VARIABLES_NAME, ns.DATABASE_DEFAULTS, true)
 	PruneOtherClientCharacters()

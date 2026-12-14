@@ -589,8 +589,14 @@ local function AppendSettings(lines, trade)
 		scope,
 		YesNo(db.Dispense and db["Dispense" .. scope] and not holds)
 	)
-	lines[#lines + 1] = "An item is on for this class (the trade panel shows): " .. YesNo(ns.HasItemsForPlayer())
-	lines[#lines + 1] = "Trade panel shown: " .. YesNo(ns.TradeUI and ns.TradeUI:IsShown())
+	local hasItems = ns.HasItemsForPlayer()
+	local panelShown = ns.TradeUI and ns.TradeUI:IsShown()
+	lines[#lines + 1] = "An item is on for this class (the trade panel shows): " .. YesNo(hasItems)
+	lines[#lines + 1] = "Trade panel shown: " .. YesNo(panelShown)
+	-- The panel attaches only at TRADE_SHOW, and its close button hides it, with the conjure buttons, until the next trade.
+	if trade.Active and hasItems and not panelShown then
+		lines[#lines + 1] = "  hidden mid-trade: closed with its close button, or no item was on when the trade opened"
+	end
 end
 
 local function AppendTrade(lines, trade)
@@ -1109,17 +1115,18 @@ function ns:BuildAnnouncementReport()
 		tostring(db.Announcements and db.Announcements.Enabled),
 		tostring(db.Dispense)
 	)
-	local savedText = db.Announcements and db.Announcements.Message
+	local savedClosing = db.Announcements and db.Announcements.Closing
 	lines[#lines + 1] = string.format(
 		"Send Messages In: %s (saved messageLanguage=%s)",
 		ns.GetMessageLanguage(),
 		tostring(db.messageLanguage)
 	)
+	lines[#lines + 1] = string.format("List sentence: %s", Plain(ns.GetAnnouncementLead()))
 	lines[#lines + 1] = string.format(
-		"Message text (empty leaves the body empty): %s",
-		savedText == nil and "nil" or ('"' .. Plain(savedText) .. '"')
+		"Closing line (empty lets the list end the line): %s",
+		savedClosing == nil and "nil" or ('"' .. Plain(savedClosing) .. '"')
 	)
-	lines[#lines + 1] = "  is this language's default: " .. YesNo(savedText == ns.GetDefaultAnnouncement())
+	lines[#lines + 1] = "  is this language's default: " .. YesNo(savedClosing == ns.GetDefaultClosing())
 	lines[#lines + 1] = "In combat (updates wait for combat to end): " .. YesNo(InCombatLockdown())
 	lines[#lines + 1] = string.format(
 		"Channel: %s, so the body starts %q",
@@ -1157,13 +1164,13 @@ function ns:BuildAnnouncementReport()
 	if ns.State.Trade.Active then
 		lines[#lines + 1] = "Would write: (skipped while a trade is open)"
 	else
-		local parts, counts = ns.BuildAnnouncementParts()
+		local parts = ns.BuildAnnouncementParts()
 		local body, kept, fullLength = "", 0, 0
 		if parts then
-			body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, state.ChannelSlash, counts)
+			body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, state.ChannelSlash)
 		end
 		if body == "" then
-			lines[#lines + 1] = "Would write: an empty body (nothing to give, or the message is empty)"
+			lines[#lines + 1] = "Would write: an empty body (nothing to give)"
 		else
 			lines[#lines + 1] = string.format(
 				"Would write (%d of %d bytes, %d of %d item(s), %d bytes before shortening): %s",
@@ -1174,8 +1181,8 @@ function ns:BuildAnnouncementReport()
 				fullLength,
 				Plain(body)
 			)
-			lines[#lines + 1] = "  message too long even with one item, so the default goes out: "
-				.. YesNo(ns.IsAnnouncementTooLong(savedText, parts, counts, state.ChannelSlash))
+			lines[#lines + 1] = "  closing line too long even with one item, so the default closing goes out: "
+				.. YesNo(ns.IsAnnouncementTooLong(savedClosing, parts, state.ChannelSlash))
 		end
 	end
 	return table.concat(lines, "\n")
@@ -1637,8 +1644,8 @@ end
 	longest-named item and every user item, four-digit counts (what the player
 	carries less the reserve, and a stack of arrows runs past 1,000), and the
 	longest channel slash, through the add-on's own builders. One line for the
-	player's own wording, and one for the default in the language messages go
-	out in when the two differ. Builds strings only: nothing is sent and no macro
+	player's own closing line, and one for the default closing in the language
+	messages go out in when the two differ. Builds strings only: nothing is sent and no macro
 	is written. An item the client hasn't loaded is left out and listed; running
 	Game Names first loads the built-in ones.
 ]]
@@ -1660,14 +1667,11 @@ local function LongestLink(itemIds, unloaded)
 	return bestLink
 end
 
--- [OVER] when the wording can't fit even one item, [SHORTENED] when the list was cut to fit.
-local function AppendMeasure(lines, label, text, parts, counts, slash)
-	if not text or text == "" then
-		lines[#lines + 1] = label .. ": empty, so the macro body is empty"
-		return
-	end
-	local over = ns.IsAnnouncementTooLong(text, parts, counts, slash)
-	local body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, slash, counts, text)
+-- [OVER] when the closing line can't fit even one item, [SHORTENED] when the list was cut to fit.
+local function AppendMeasure(lines, label, closing, parts, slash)
+	closing = closing or ""
+	local over = ns.IsAnnouncementTooLong(closing, parts, slash)
+	local body, kept, fullLength = ns.BuildAnnouncementMacroBody(parts, slash, closing)
 	local tag = over and "OVER" or (kept < #parts and "SHORTENED" or "OK")
 	lines[#lines + 1] = string.format(
 		"[%s] %s: %d of %d bytes, keeps %d of %d item(s), %d bytes before shortening%s",
@@ -1678,7 +1682,7 @@ local function AppendMeasure(lines, label, text, parts, counts, slash)
 		kept,
 		#parts,
 		fullLength,
-		over and " (too long even with one item, so the default goes out instead)" or ""
+		over and " (too long even with one item, so the default closing goes out instead)" or ""
 	)
 	lines[#lines + 1] = ns.DiagnosticShownText(body)
 end
@@ -1686,7 +1690,7 @@ end
 local function BuildMessageLengthReport()
 	local lines = { GetClientHeader(), "" }
 	local items = ns.db and ns.db.profile.Items or {}
-	local parts, counts, unloaded = {}, {}, {}
+	local parts, unloaded = {}, {}
 
 	local function AddPart(itemIds, itemConfig)
 		local link = LongestLink(itemIds, unloaded)
@@ -1703,7 +1707,6 @@ local function BuildMessageLengthReport()
 		end
 		table.sort(itemIds)
 		AddPart(itemIds, items[key])
-		counts[key] = WORST_CASE_COUNT
 	end
 	local userIds = {}
 	for key in pairs(items) do
@@ -1718,15 +1721,15 @@ local function BuildMessageLengthReport()
 
 	local slash = ns.GetAnnouncementState().LongestChannelSlash
 	local language = ns.GetMessageLanguage()
-	local savedText = ns.db and ns.db.profile.Announcements and ns.db.profile.Announcements.Message
-	local defaultText = ns.GetDefaultAnnouncement()
+	local savedClosing = ns.db and ns.db.profile.Announcements and ns.db.profile.Announcements.Closing
+	local defaultClosing = ns.GetDefaultClosing()
 	lines[#lines + 1] = string.format("Send Messages In: %s, channel slash %q", language, slash)
 	if #parts == 0 then
 		lines[#lines + 1] = "No items loaded to build with."
 	else
-		AppendMeasure(lines, "Your message", savedText, parts, counts, slash)
-		if savedText ~= defaultText then
-			AppendMeasure(lines, "Default message (" .. language .. ")", defaultText, parts, counts, slash)
+		AppendMeasure(lines, "Your closing line", savedClosing, parts, slash)
+		if savedClosing ~= defaultClosing then
+			AppendMeasure(lines, "Default closing line (" .. language .. ")", defaultClosing, parts, slash)
 		end
 	end
 	if #unloaded > 0 then

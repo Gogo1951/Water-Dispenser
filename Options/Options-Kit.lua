@@ -284,12 +284,20 @@ end
     The cells total at most ROW_WIDTH and none is "full", or the last tips onto
     a line of its own. hidden goes on the group, never on the cells, or the
     cells left behind hold the line open.
+
+    stripe lays row-stripe (white at STRIPE_ALPHA) across the whole row. A list
+    or table of three or more rows stripes every second row, counting afresh
+    after each heading; the panel passes it, since only the panel knows a row's
+    place in its list.
 ]]
-function Kit.Row(order, hidden, cells)
+function Kit.Row(order, hidden, cells, stripe)
 	local args = {}
 	for index, cell in ipairs(cells) do
 		cell.order = index
 		args["cell" .. index] = cell
+	end
+	if stripe then
+		args.stripe = { type = "description", name = "", width = 0, dialogControl = Kit.STRIPE_WIDGET, order = 0 }
 	end
 	return { type = "group", name = "", inline = true, order = order, hidden = hidden, args = args }
 end
@@ -1070,6 +1078,61 @@ do
 	end
 
 	AceGUI:RegisterWidgetType(Kit.ITEM_LINK_WIDGET, Constructor, 1)
+end
+
+--[[
+    The stripe cell: no width, nothing to read, and a row-stripe texture laid
+    across the row it sits in. Its frame sits at the row's own level, under the
+    row's other cells, so the stripe never covers their text.
+]]
+Kit.STRIPE_WIDGET = ADDON_NAME .. "_Stripe"
+Kit.STRIPE_ALPHA = 0.045 -- row-stripe: white at 4.5%
+
+do
+	local methods = {}
+
+	function methods:OnAcquire()
+		self.frame:SetHeight(1)
+	end
+
+	function methods:OnRelease()
+		self.stripe:ClearAllPoints()
+		self.stripe:Hide()
+	end
+
+	-- AceGUI's own SetParent, then the stripe stretched across the row's group.
+	function methods:SetParent(parent)
+		local frame = self.frame
+		frame:SetParent(nil)
+		frame:SetParent(parent.content)
+		frame:SetFrameLevel(parent.content:GetFrameLevel())
+		self.parent = parent
+		self.stripe:ClearAllPoints()
+		self.stripe:SetPoint("TOPLEFT", parent.frame, "TOPLEFT")
+		self.stripe:SetPoint("BOTTOMRIGHT", parent.frame, "BOTTOMRIGHT")
+		self.stripe:Show()
+	end
+
+	-- AceConfigDialog drives every description through these; the cell shows no text.
+	function methods.SetText() end
+	function methods.SetFontObject() end
+	function methods.SetImage() end
+	function methods.SetImageSize() end
+
+	local function Constructor()
+		local frame = CreateFrame("Frame", nil, UIParent)
+		frame:SetHeight(1)
+		local stripe = frame:CreateTexture(nil, "BACKGROUND")
+		stripe:SetColorTexture(1, 1, 1, Kit.STRIPE_ALPHA)
+		stripe:Hide()
+		local widget = { frame = frame, stripe = stripe, type = Kit.STRIPE_WIDGET }
+		for name, method in pairs(methods) do
+			widget[name] = method
+		end
+		return AceGUI:RegisterAsWidget(widget)
+	end
+
+	AceGUI:RegisterWidgetType(Kit.STRIPE_WIDGET, Constructor, 1)
 end
 
 local REMOVE_ICON = "Interface/Buttons/UI-GroupLoot-Pass-Up"

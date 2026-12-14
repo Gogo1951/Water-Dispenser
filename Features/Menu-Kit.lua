@@ -2,7 +2,8 @@ local ADDON_NAME, ns = ...
 
 -- luacheck: read globals C_Item C_Timer CreateFrame GetCursorPosition GetItemInfo GetItemQualityColor
 -- luacheck: read globals GetTime IsShiftKeyDown MenuUtil NO PlaySound SOUNDKIT StaticPopup_Show UIParent
--- luacheck: read globals UISpecialFrames YES BackdropTemplateMixin MailFrame TSM_API
+-- luacheck: read globals UISpecialFrames YES BackdropTemplateMixin MailFrame TSM_API issecretvalue
+-- luacheck: read globals LibStub GameTooltip
 -- luacheck: globals StaticPopupDialogs GogoMenuKitOwner GogoMenuKitSideTabs
 
 --[[
@@ -89,7 +90,7 @@ local EDGE = SPACE.GROUP -- From the plate's edge to the text, on every side
 local ROW_INSET = SPACE.NEAR -- From the plate's edge to a row's highlight
 local TEXT_INSET = EDGE - ROW_INSET -- From a row's edge to its text
 local PANEL_INSET = EDGE - SPACE.NEAR -- Above the first row and below the last: a row's own SPACE.NEAR makes up EDGE
-local OPTION_INDENT = SPACE.LINE -- Options sit a little in from the text above them, so a list reads as one
+local OPTION_INDENT = SPACE.NEAR -- Options sit 8 in from the text above them, so a list under a heading reads as one
 local RIGHT_GAP = SPACE.GROUP -- From a row's left text to its right side
 local ARROW_GAP = SPACE.LINE -- From a row's right side to the arrow's column
 local LINE_HEIGHT = 12
@@ -1253,6 +1254,87 @@ function Kit.CreateDropdownField(parent, width, entries)
 	return field
 end
 
+--[[
+    A window's dropdown (Style Guide → WINDOWS → Controls): the options panel's
+    own closed box, AceGUI's Dropdown with no label, 26 tall and width wide,
+    opening the kit's list (Kit.CreateDropdownMenu) under it in place of
+    AceGUI's pullout. A click calls onToggle(dropdown), which returns the
+    entries to show (or nil to show none); a click on the open box closes it.
+    Picks run their own onClick, which sets the box's text.
+    The widget is raised above parent and never released: its button is
+    rewired, so it never goes back to AceGUI's pool for another add-on.
+    dropdown:SetText(text) and dropdown:GetText() set and read what it shows;
+    dropdown:SetTooltip(fill) shows fill(GameTooltip) on hover (Kit.OptionTooltip
+    makes one), or nothing when fill is nil. dropdown.frame is its frame to place,
+    dropdown.widget the AceGUI widget.
+]]
+local windowDropdownList
+function Kit.CreateWindowDropdown(parent, width, onToggle)
+	local AceGUI = LibStub and LibStub("AceGUI-3.0", true)
+	if not AceGUI then
+		return nil
+	end
+	local widget = AceGUI:Create("Dropdown")
+	widget:SetLabel(nil)
+	widget:SetWidth(width)
+	local frame = widget.frame
+	frame:SetParent(parent)
+	frame:SetFrameStrata(parent:GetFrameStrata())
+	frame:SetFrameLevel(parent:GetFrameLevel() + SPACE.NEAR)
+	frame:Show()
+
+	local dropdown = { widget = widget, frame = frame }
+
+	function dropdown:SetText(text)
+		self.value = text
+		widget:SetText(text or "")
+	end
+
+	function dropdown:GetText()
+		return self.value
+	end
+
+	function dropdown:SetTooltip(fill)
+		self.tooltip = fill
+	end
+
+	local function Toggle()
+		windowDropdownList = windowDropdownList or Kit.CreateDropdownMenu(ADDON_NAME .. "MenuKitWindowDropdown")
+		PlayClick()
+		if windowDropdownList:IsOpenFor(frame) then
+			windowDropdownList:Close()
+			return
+		end
+		local entries = onToggle and onToggle(dropdown)
+		if entries then
+			windowDropdownList:Open(frame, entries)
+		end
+	end
+	for _, button in ipairs({ widget.button, widget.button_cover }) do
+		if button then
+			button:SetScript("OnClick", Toggle)
+		end
+	end
+
+	widget:SetCallback("OnEnter", function()
+		if not dropdown.tooltip or not GameTooltip then
+			return
+		end
+		-- On the side away from the screen's edge, as a menu opens.
+		local center = frame:GetCenter()
+		local right = not center or center < UIParent:GetWidth() / 2
+		GameTooltip:SetOwner(frame, right and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+		dropdown.tooltip(GameTooltip)
+		GameTooltip:Show()
+	end)
+	widget:SetCallback("OnLeave", function()
+		if GameTooltip and GameTooltip:GetOwner() == frame then
+			GameTooltip:Hide()
+		end
+	end)
+	return dropdown
+end
+
 -- Every open menu redraws in place; the rest wait until they open.
 function Kit.RefreshAll()
 	for _, menu in ipairs(menus) do
@@ -2084,11 +2166,15 @@ end
       the title          its text WINDOW_EDGE in from the top and left, the close button
                          (WINDOW_HEADER_HEIGHT square) WINDOW_EDGE in from the right, on its line
       the body           from WINDOW_BODY_TOP: right under the title's line and the
-                         SPACE.NEAR a row holds under its text
+                         SPACE.NEAR a row holds under its text; a body that opens
+                         with buttons from WINDOW_BUTTON_BODY_TOP, SPACE.GROUP under the
+                         title's line, since a button holds no space above its text
       every line         a ROW_HEIGHT row (Kit.AddWindowRow), its highlight across the
                          window ROW_INSET in from each side, its text TEXT_INSET in from that
       between groups     nothing: groups sit edge to edge, and every line under a
                          heading sits WINDOW_LINE_INDENT in from it
+      a button           WINDOW_BUTTON_HEIGHT tall, WINDOW_BUTTON_GAP from the next in its
+                         group, WINDOW_SPACER between groups of buttons
       the foot           the Options line right under the body, no spacer or separator
                          (Kit.PlaceOptionsLine)
       the bottom         WINDOW_EDGE under the last text (Kit.WindowHeight), as on every side
@@ -2099,11 +2185,14 @@ end
 Kit.WINDOW_EDGE = EDGE
 Kit.WINDOW_HEADER_HEIGHT = SPACE.GROUP
 Kit.WINDOW_BODY_TOP = EDGE + LINE_HEIGHT + SPACE.NEAR
+Kit.WINDOW_BUTTON_BODY_TOP = EDGE + LINE_HEIGHT + SPACE.GROUP
 Kit.WINDOW_SPACER = SPACE.GROUP
-Kit.WINDOW_LINE_INDENT = SPACE.LINE
+Kit.WINDOW_LINE_INDENT = SPACE.NEAR
 Kit.WINDOW_ROW_INSET = ROW_INSET
 Kit.WINDOW_TEXT_INSET = TEXT_INSET
 Kit.ROW_HEIGHT = LINE_HEIGHT + 2 * SPACE.NEAR
+Kit.WINDOW_BUTTON_HEIGHT = 24
+Kit.WINDOW_BUTTON_GAP = SPACE.NEAR
 local WINDOW_STEP = 16
 local WINDOW_MIN_WIDTH = 200 -- The maintainer's number (Style Guide → WINDOWS)
 
@@ -2111,18 +2200,22 @@ local WINDOW_MIN_WIDTH = 200 -- The maintainer's number (Style Guide → WINDOWS
     The header of a window drawn on the plate (Buff Duty): the title's text
     EDGE in from the top and left, as every other side's text is, and the
     game's close button EDGE in from the right, centered on the title's line.
-    onClose replaces the button's own click, which would hide a protected
+    A title wider than the room cuts off SPACE.NEAR short of the button
+    instead of running under it. onClose replaces the button's own click, which would hide a protected
     parent. Returns the title's font string and the button; the body starts
-    WINDOW_BODY_TOP down.
+    WINDOW_BODY_TOP down, or WINDOW_BUTTON_BODY_TOP when it opens with buttons.
 ]]
 function Kit.AddWindowHeader(frame, title, onClose)
-	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-	text:SetPoint("TOPLEFT", frame, "TOPLEFT", EDGE, -EDGE)
-	text:SetHeight(LINE_HEIGHT)
-	text:SetText(Kit.WindowTitle(title))
 	local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
 	close:SetSize(Kit.WINDOW_HEADER_HEIGHT, Kit.WINDOW_HEADER_HEIGHT)
 	close:SetPoint("RIGHT", frame, "TOPRIGHT", -EDGE, -(EDGE + LINE_HEIGHT / 2))
+	local text = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	text:SetPoint("TOPLEFT", frame, "TOPLEFT", EDGE, -EDGE)
+	text:SetPoint("RIGHT", close, "LEFT", -SPACE.NEAR, 0)
+	text:SetHeight(LINE_HEIGHT)
+	text:SetJustifyH("LEFT")
+	text:SetWordWrap(false)
+	text:SetText(Kit.WindowTitle(title))
 	if onClose then
 		close:SetScript("OnClick", onClose)
 	end
@@ -2327,13 +2420,23 @@ local function RankedAbove(other, frame)
 	return a < b
 end
 
+-- Nil for a frame anchored to a restricted region (the ping system's PingPin): measuring one is an error.
 local function ScreenBox(frame)
-	local left, top = frame:GetLeft(), frame:GetTop()
-	if not (left and top) then
+	if frame.IsAnchoringRestricted and frame:IsAnchoringRestricted() then
+		return nil
+	end
+	local ok, left, bottom, width, height = pcall(frame.GetRect, frame)
+	if not (ok and left and bottom and width and height) then
+		return nil
+	end
+	if
+		issecretvalue
+		and (issecretvalue(left) or issecretvalue(bottom) or issecretvalue(width) or issecretvalue(height))
+	then
 		return nil
 	end
 	local scale = frame:GetEffectiveScale()
-	return left * scale, top * scale, frame:GetWidth() * scale, frame:GetHeight() * scale
+	return left * scale, (bottom + height) * scale, width * scale, height * scale
 end
 
 -- Shown tab-sized frames in the column off host's right edge, flush or floating, whichever add-on made them.

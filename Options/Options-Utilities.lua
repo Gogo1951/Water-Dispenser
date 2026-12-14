@@ -39,6 +39,16 @@ ns.FEATURES = {
 	},
 	{
 		store = "profile",
+		setting = "TradeWindowPanel",
+		name = "FEATURE_TRADE_WINDOW_PANEL",
+		caption = "OPTIONS_TRADE_WINDOW_PANEL",
+		desc = "OPTIONS_TRADE_WINDOW_PANEL_DESC",
+		apply = function(value)
+			ns.SetTradeWindowPanel(value)
+		end,
+	},
+	{
+		store = "profile",
 		setting = "Announcements.Enabled",
 		name = "FEATURE_ANNOUNCEMENT_MACRO",
 		caption = "OPTIONS_ANNOUNCEMENTS_ENABLE",

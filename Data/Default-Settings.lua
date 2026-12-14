@@ -41,6 +41,8 @@ ns.DATABASE_DEFAULTS = {
 		RestackBags = true,
 		-- Ships on: a master looter's instance trades are for boss loot. It holds only the automatic fill; Fill and a mid-trade conjure still work.
 		HoldForMasterLoot = true,
+		-- Ships on: the window beside the trade window with Clear, Fill, the conjure buttons and the status line.
+		TradeWindowPanel = true,
 		-- Ships on; the buttons only ever show beside an open trade, for a class that knows a built-in collection's spell.
 		ConjureButtons = true,
 		-- Ships on: the lockbox only ever sits in the Will not be traded slot, so it never leaves the bags.
@@ -54,8 +56,8 @@ ns.DATABASE_DEFAULTS = {
 		Announcements = {
 			-- Ships on, and the macro is created silently: only a delete or full macro slots print.
 			Enabled = true,
-			-- The player's own wording; the marker and sign-off are added around it. Empty leaves the macro empty.
-			Message = ns.GetDefaultAnnouncement(ns.DEFAULT_MESSAGE_LANGUAGE),
+			-- The player's own closing line, after the list sentence the add-on writes. Empty lets the list end the line.
+			Closing = ns.GetDefaultClosing(ns.DEFAULT_MESSAGE_LANGUAGE),
 		},
 		Items = {
 			MageWater = {

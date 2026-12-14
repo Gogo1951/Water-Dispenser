@@ -15,7 +15,7 @@ local ADDON_NAME, ns = ...
     sync it.
 
     The kit knows nothing about the add-on. It reads what every add-on already
-    defines under one name (ns.ADDON_TITLE, ns.Version, ns.FLAVOR,
+    defines under one name (ns.L["ADDON_TITLE"], ns.Version, ns.FLAVOR,
     ns.IS_DISCOVERY, ns.DATA_FOLDER, ns.SAVED_VARIABLES_NAME, ns.EVENT_NAMES,
     ns.L, ns.GetColor, ns.OPTIONS_REGISTRY and, where it exists,
     ns.OPTIONS_ROW_WIDTH), and the add-on's own Diagnostics/Manifests.lua,
@@ -57,6 +57,10 @@ local ADDON_NAME, ns = ...
                                     place of the kit's chat-message warning.
       ns.DIAGNOSTIC_LIVE_TOOLS      { { build = fn(order, ui), reset = fn }, ... }:
                                     the add-on's own boxes on Run Tests.
+      ns.DIAGNOSTIC_SAVED_SUMMARIES { [key] = "noun" }: data the add-on fills
+                                    in itself. Saved Variables prints a table
+                                    under that key, at any depth, as
+                                    key = <N noun>.
 
     Every one is optional but ns.DIAGNOSTIC_REPORTS_OWN.settings, which holds
     at least the add-on's context probe. The kit hands the manifests what a
@@ -103,10 +107,15 @@ ns.diagnostics = ns.diagnostics
     zero player value. Every string the panel and its shared reports show lives
     here as plain English, never in Locales/. The add-on's own reports carry
     their title and description in their manifest rows. The one exception is
-    the add-on's own display name (ns.ADDON_TITLE), which is the add-on's
-    identity, not a diagnostics string.
+    the add-on's own display name (ns.L["ADDON_TITLE"]), which is the add-on's
+    identity, not a diagnostics string. Locales load before Diagnostics, so it
+    is there when this runs; rawget skips AceLocale's missing-key handling, and
+    the folder name stands in if the key is missing.
 ]]
-local TITLE = tostring(ns.ADDON_TITLE or ADDON_NAME)
+local TITLE = type(ns.L) == "table" and rawget(ns.L, "ADDON_TITLE")
+if type(TITLE) ~= "string" or TITLE == "" then
+	TITLE = ADDON_NAME
+end
 
 ns.DiagnosticsStrings = {
 	TAB = "Diagnostic Tools",
@@ -841,9 +850,13 @@ do
 		table.sort(keys, function(a, b)
 			return tostring(a) < tostring(b)
 		end)
+		local summaries = ns.DIAGNOSTIC_SAVED_SUMMARIES or {}
 		for _, key in ipairs(keys) do
 			local entry = value[key]
-			if type(entry) == "table" then
+			if type(entry) == "table" and summaries[key] then
+				lines[#lines + 1] =
+					string.format("%s%s = <%d %s>", indent, tostring(key), CountKeys(entry), summaries[key])
+			elseif type(entry) == "table" then
 				lines[#lines + 1] = indent .. tostring(key) .. " = {"
 				DumpTable(entry, indent .. "    ", depth + 1, lines)
 				lines[#lines + 1] = indent .. "}"
@@ -857,6 +870,8 @@ do
 	    Dumps the add-on's AceDB-managed table (profiles, profileKeys, char,
 	    global), named by ns.SAVED_VARIABLES_NAME, so a player can paste their
 	    exact configuration: every setting in each profile and every list row.
+	    A table under a key in ns.DIAGNOSTIC_SAVED_SUMMARIES is data the add-on
+	    fills in itself, printed as its key count.
 	]]
 	function ns:BuildSavedVariablesReport()
 		local name = tostring(ns.SAVED_VARIABLES_NAME)

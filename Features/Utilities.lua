@@ -335,6 +335,34 @@ function ns.GetItemConfigName(key)
 	return format(L["LOADING_ITEM"], itemId)
 end
 
+--[[
+	How a chat print names an entry: the bag item's own link when one is given,
+	else the link of the item that names the entry, else its plain name (a
+	collection labeled by a NameKey, or an item not cached yet).
+]]
+function ns.GetItemConfigLink(key, inventoryItem)
+	if inventoryItem and inventoryItem.Link then
+		return inventoryItem.Link
+	end
+	local meta = ns.COLLECTION_META[key]
+	local itemId = not (meta and meta.NameKey) and ns.GetItemConfigNameItemId(key)
+	local link = itemId and select(2, C_Item.GetItemInfo(itemId))
+	return link or ns.GetItemConfigName(key) or "?"
+end
+
+--[[
+	A player's name in their class color, for chat prints; plain when the class is
+	unknown. Options-Kit loads after the Features files, so it is looked up here at
+	call time.
+]]
+function ns.ClassColoredName(name, classFile)
+	if not classFile then
+		return name
+	end
+	local Kit = ns.OptionsKit
+	return Kit.Color(Kit.ClassColor(classFile), name)
+end
+
 function ns.GetItemConfigIcon(key)
 	local meta = ns.COLLECTION_META[key]
 	if meta then

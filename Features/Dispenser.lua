@@ -6,8 +6,6 @@ local L = ns.L
 -- Constants
 --------------------------------------------------------------------------------
 
-local ICON_COORDS = ns.ICON_COORDS
-
 --------------------------------------------------------------------------------
 -- State
 --------------------------------------------------------------------------------
@@ -87,6 +85,28 @@ function ns.SetDispense(value)
 	-- The conjure buttons hide with Dispense, so nothing acts from behind a switch that is off.
 	ns.RefreshConjureButtons()
 	ns.RefreshSettings()
+end
+
+--[[
+	The Trade Window Panel switch, from the front page and the mini-map menu. Off
+	hides the panel and its conjure buttons, even mid-trade; the automatic fill
+	still runs. On brings it back beside a trade that is open.
+]]
+function ns.SetTradeWindowPanel(value)
+	if not ns.db then
+		return
+	end
+	value = value and true or false
+	ns.db.profile.TradeWindowPanel = value
+	if ns.TradeUI then
+		if not value then
+			ns.TradeUI:Detach()
+		elseif ns.State.Trade.Active and ns.HasItemsForPlayer() then
+			ns.TradeUI:Attach(TradeFrame)
+			ns.RefreshTradeStatus()
+		end
+	end
+	ns.RefreshConjureButtons()
 end
 
 --------------------------------------------------------------------------------
@@ -319,11 +339,9 @@ local function OfferLockbox()
 	lockboxDone = true
 end
 
+-- The trade panel's own short note, with the item as its link: "Short 28 [Conjured Crystal Water]. ...".
 local function ReportMissing(configId, inventoryItem, count)
-	local icon = (inventoryItem and inventoryItem.Icon) or ns.GetItemConfigIcon(configId)
-	local name = (inventoryItem and inventoryItem.Name) or ns.GetItemConfigName(configId) or "?"
-	local iconTag = icon and ("|T" .. icon .. ICON_COORDS .. "|t ") or ""
-	ns:PrintMessage(L["CHAT_MISSING_STACK"], iconTag .. format(L["FORMAT_ITEM_COUNT"], name, count))
+	ns:PrintMessage(format(L["TRADE_STATUS_SHORT"], count, ns.GetItemConfigLink(configId, inventoryItem)))
 end
 
 function ns.FillTrade(forced)
@@ -462,7 +480,17 @@ function ns.FillTrade(forced)
 						empty -- behind an opt-in, the cap looks like the add-on being broken.
 						Latched per item per trade, so it is said once.
 					]]
-					ns:PrintMessage(format(L["CHAT_PLAYER_CAP_REACHED"], name, ns.TradePartnerName(), sessionCap))
+					-- Named by the rank this partner would get, and the partner in their class color.
+					local levelLimit = (trade.Level and trade.Level > 0) and trade.Level or nil
+					local itemId = ns.COLLECTIONS[configId] and ns.BestRankItemId(configId, levelLimit) or configId
+					ns:PrintMessage(
+						format(
+							L["CHAT_PLAYER_CAP_REACHED"],
+							ns.GetItemConfigLink(configId, itemId and ns.GetInventoryItem(itemId)),
+							ns.ClassColoredName(ns.TradePartnerName(), trade.Class),
+							sessionCap
+						)
+					)
 				end
 				needed = budget
 			end
@@ -832,8 +860,8 @@ local function OnTradeShow()
 	-- OnBagUpdate fills on this flag, so a leftover would fill this trade past a declined auto-fill.
 	ns.State.MissingStack = false
 
-	-- Dispense off still shows the panel, since Fill is then the manual path.
-	if ns.TradeUI and ns.HasItemsForPlayer() then
+	-- Dispense off still shows the panel, since Fill is then the manual path. Only its own switch hides it.
+	if ns.TradeUI and ns.db.profile.TradeWindowPanel and ns.HasItemsForPlayer() then
 		ns.TradeUI:Attach(TradeFrame)
 	end
 	ns.ClearInventory()

@@ -14,7 +14,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- Shared Formats
 --------------------------------------------------------------------------------
 
--- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
+-- %s is the item's name or link, %d how many of it. Used by the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
 L["LOADING_ITEM"] = "正在加载 ID：%d"
@@ -24,7 +24,8 @@ L["LOADING_ITEM"] = "正在加载 ID：%d"
 --------------------------------------------------------------------------------
 
 --[[
-	All player-facing chat prints live here, regardless of which feature emits them.
+	The player-facing chat prints, regardless of which feature emits them. The one
+	exception is the run-short print, which reuses the trade panel's TRADE_STATUS_SHORT.
 	In CHAT_LOADED, %s is the add-on version and the menu path is the game client's
 	own labels.
 ]]
@@ -33,15 +34,13 @@ L["CHAT_LOADED"] =
 L["CHAT_NO_TRADE"] = "没有已打开的交易窗口。"
 L["CHAT_COMBAT_BLOCKED"] = "魔兽世界会在战斗中阻止自动交易。"
 L["CHAT_OPTIONS_IN_COMBAT"] = "出于安全考虑，战斗中无法打开选项界面。"
--- The item and its count are appended after the colon by the code.
-L["CHAT_MISSING_STACK"] = "缺少："
 --[[
-	%s is the item's name, then the trade partner's name; %d is the Maximum per
-	Player they have reached.
+	%s is the item's link, then the trade partner's name in their class color;
+	%d is the Maximum per Player they have reached.
 ]]
 L["CHAT_PLAYER_CAP_REACHED"] =
 	"%s 未添加。%s 已从你这里获得 %d 个。登出或重载界面后计数会重新开始。"
--- %s is the item's name; the first %d is the amount that could not be split off, the second the item's full stack size.
+-- %s is the item's link; the first %d is the amount that could not be split off, the second the item's full stack size.
 L["CHAT_SPLIT_NEEDS_FULL_STACK"] =
 	"%s 未添加。游戏无法从一堆中拆出 %d 个。请将数量设为一整堆（%d）以交出该物品。"
 -- %s is the player's class name. "Dispensed Items" must match TAB_DISPENSED_ITEMS.
@@ -55,7 +54,7 @@ L["CHAT_MACRO_FULL"] = "无法创建喊话宏。角色专属宏数量已达上�
 -- Player Tooltips
 --------------------------------------------------------------------------------
 
-L["TOOLTIP_OPEN_TRADE"] = "点我交易！"
+L["TOOLTIP_OPEN_TRADE"] = "点我交易"
 -- %s is the Improved Healthstone talent's name from the client, then the warlock's rank out of its maximum.
 L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
@@ -63,8 +62,8 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 -- Bag Item Tooltips
 --------------------------------------------------------------------------------
 
--- Shown on a carried bag item the player has set up to give away.
-L["TOOLTIP_WILL_DISPENSE"] = "会在交易中送出。"
+-- Heads the block on a carried bag item the player has set up to give away.
+L["TOOLTIP_WILL_DISPENSE"] = "会在交易中送出"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -74,13 +73,13 @@ L["BUTTON_CLEAR"] = "清空交易窗口"
 L["BUTTON_FILL"] = "填充交易窗口"
 
 --[[
-	The silver status line under the trade panel's buttons. "Fill Trade Window" must
+	The status line under the trade panel's buttons. "Fill Trade Window" must
 	match BUTTON_FILL, and "Dispense" must match TAB_DISPENSE. ADDED's %s is the
 	window's contents, each FORMAT_ITEM_COUNT, joined like the announcement's list.
 	In the rest, %s is an item or collection name unless noted.
 ]]
 L["TRADE_STATUS_ADDED"] = "已添加 %s。"
--- %d is how many short.
+-- %d is how many short; %s is the item's name, or its link in the run-short chat print.
 L["TRADE_STATUS_SHORT"] = "缺少 %d 个 %s。背包中数量不足。"
 L["TRADE_STATUS_SHORT_RESERVE"] = "缺少 %d 个 %s。其余部分由保留数量保留。"
 L["TRADE_STATUS_DISPENSE_OFF"] = "分发已关闭。填充交易窗口仍会添加你通常的数量。"
@@ -133,12 +132,16 @@ L["MENU_FEATURE_COUNT_ON"] = "%d 项开启"
 L["MENU_FEATURE_COUNT_OFF"] = "%d 项关闭"
 --[[
 	More Features rows, each a feature's name: its switch's caption without
-	Enable. "Open Trade!" names the header TOOLTIP_OPEN_TRADE puts in player
+	Enable. "Open Trade" names the header TOOLTIP_OPEN_TRADE puts in player
 	tooltips.
 ]]
 L["FEATURE_ANNOUNCEMENT_MACRO"] = "喊话宏"
-L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '玩家提示中的"点我交易！"'
+L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '玩家提示中的"点我交易"'
 L["FEATURE_BAG_ITEM_TOOLTIPS"] = "背包物品提示"
+L["FEATURE_TRADE_WINDOW_PANEL"] = "交易窗口面板"
+L["OPTIONS_TRADE_WINDOW_PANEL"] = "启用交易窗口面板"
+L["OPTIONS_TRADE_WINDOW_PANEL_DESC"] =
+	"在交易窗口旁显示一个窗口，包含清空或填充交易的按钮、制造按钮以及交易中的物品。关闭后，交易仍会自动填充。"
 -- Heads the menu section listing what the player can give right now.
 L["MINIMAP_DISPENSE_REPORT"] = "分发报告"
 
@@ -212,7 +215,7 @@ L["OPTIONS_COMBAT_NOTIFY_DESC"] = "当战斗导致交易无法填充时，在聊
 L["TAB_INVENTORY_TOOLTIPS"] = "库存提示"
 L["OPTIONS_TOOLTIPS_DESC"] =
 	"在玩家提示信息中显示使用 Water Dispenser 的队友设置为分发的内容，并在你自己的背包中标记你要分发的物品。"
-L["OPTIONS_SHOW_INVENTORY"] = '启用玩家提示中的"点我交易！"'
+L["OPTIONS_SHOW_INVENTORY"] = '启用玩家提示中的"点我交易"'
 L["OPTIONS_SHOW_INVENTORY_DESC"] =
 	"在玩家提示信息中添加一个 Water Dispenser 区块，列出他们设置为分发的内容以及可以送出的数量。无论是否组队，你自己的都会始终显示。"
 L["OPTIONS_BAG_TOOLTIPS"] = "启用背包物品提示"
@@ -323,21 +326,15 @@ L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"启用分发处于关闭状态时，没有可喊话的内容。请在 Water Dispenser > 分发 中开启。"
 
--- The announcement composer: the language the macro is written in, the box, its tokens and its Reset.
+-- The announcement composer: the language the macro is written in, the closing line after the list, and its Reset.
 L["SEND_MESSAGES_IN"] = "发送消息语言"
 L["SEND_MESSAGES_IN_DESC"] =
-	"设置喊话宏使用的语言。选择其他语言会换上该语言的默认文本，除非你已写了自己的内容。"
-L["OPTIONS_ANNOUNCEMENTS_MESSAGE"] = "消息"
--- TRANSLATORS: keep {items}, {water} and {food} exactly as written; they are the tokens players type into the box.
-L["OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC"] =
-	"设置喊话宏的内容。{items} 会替换为你的物品及数量，{water} 为你可分发的魔法水数量，{food} 为魔法食物数量。留空则宏不会喊话。"
--- "Water Dispenser" must match ADDON_TITLE.
-L["OPTIONS_ANNOUNCEMENTS_SIGN_OFF_DESC"] =
-	"添加在 Water Dispenser 生成的每条喊话中，让其他玩家知道这来自插件。"
--- TRANSLATORS: each %s is a token, {items}, {water} then {food}, drawn in blue.
-L["OPTIONS_ANNOUNCEMENTS_TOKENS"] = "标记：%s 你的物品，%s 你的水数量，%s 你的食物数量"
-L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "太长，因此会改为发送默认文本。"
-L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "将消息重置为默认文本。"
+	"设置喊话宏使用的语言。选择其他语言会换上该语言的默认结尾语，除非你已写了自己的内容。"
+L["OPTIONS_ANNOUNCEMENTS_CLOSING"] = "结尾语"
+L["OPTIONS_ANNOUNCEMENTS_CLOSING_DESC"] =
+	"设置喊话在你要分发的物品列表之后说的话。留空则以列表结束。"
+L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "太长，因此会改为发送默认结尾语。"
+L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "将结尾语重置为默认文本。"
 
 -- The connector before the last entry of a list in the UI's own language, used by the trade status line.
 L["ANNOUNCEMENTS_AND"] = "和"

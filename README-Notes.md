@@ -22,6 +22,24 @@
 - **Instead:** the mage food entry is labeled "Conjured Food", a translated string.
 - **Why:** no game item names every food rank, and the rank-1 name, Conjured Muffin, reads as one rank only.
 
+### Trade Window Title
+
+- **Departs from:** WINDOWS, every window's title reads `Title // Short Name`.
+- **Instead:** the window beside the trade window is titled with the add-on's name alone, in blue.
+- **Why:** the window is as narrow as its buttons, and the full title runs under its close button.
+
+### Trade Window Title Gap
+
+- **Departs from:** WINDOWS, a window's body starts right under the title's line.
+- **Instead:** the Trade Window Panel's buttons start a group's gap under the title.
+- **Why:** the maintainer wants room under the title before the buttons start.
+
+### Trade Window Foot
+
+- **Departs from:** WINDOWS → Window-Menus and Side Panels, the Options line follows the body directly, with no spacer or separator above it.
+- **Instead:** the window beside the trade window ends as the mini-map menu does, with a spacer, a separator, and the Options line, which opens the options panel on a click.
+- **Why:** the maintainer wants the window's settings reached the same way as from the mini-map menu.
+
 ## Rejected Ideas
 
 - **A Given This Session count** in the mini-map menu (or on player tooltips) totaling what was handed out since login. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
@@ -29,3 +47,5 @@
 - **What your group needs**, the group's share of each item added up from your amounts and shown in the mini-map menu beside what you carry. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Choosing who gets served from the mini-map menu**, the Strangers, Party and Raid switches in a flyout beside Dispense or as rows in its block. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Answering whispers for water**, an automatic whisper back to anyone who asks for water, food or a healthstone while there is some to give. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Starting Maximum per Player counts over** before you log out or reload, either with a Start Over button beside Maximum per Player on each item's page or by letting each player's count run out an hour after their first trade. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **A list of players never to fill trades for**, names on the Dispense page whose trades open empty, with the trade panel saying why. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
