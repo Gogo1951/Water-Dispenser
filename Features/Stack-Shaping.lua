@@ -181,11 +181,11 @@ function ns.ShapeStack(configId, loose, want)
 			itself refused a fraction of a second before handing the items over.
 		]]
 		if ns.db.profile.MissingStackWarnings then
-			local name = ns.GetItemConfigName(configId) or "?"
 			-- The stack size names the amount that would work. The item is in the bags, so its info is cached.
 			local info = C_Container.GetContainerItemInfo(source.Bag, source.Slot)
+			local link = info and info.hyperlink or ns.GetItemConfigLink(configId)
 			local stackSize = info and select(8, C_Item.GetItemInfo(info.itemID)) or want
-			ns:PrintMessage(format(L["CHAT_SPLIT_NEEDS_FULL_STACK"], name, want, stackSize))
+			ns:PrintMessage(format(L["CHAT_SPLIT_NEEDS_FULL_STACK"], link, want, stackSize))
 		end
 		return false, false
 	end

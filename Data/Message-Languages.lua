@@ -13,32 +13,47 @@ local _, ns = ...
 
 	One row per supported locale, in the master list's order (the dropdown's too):
 	the locale code, the language's name in that language (never translated), the
-	default announcement, and the word before the last item in the list.
+	list sentence the add-on always writes, the default closing line the player can
+	change, and the word before the last item in the list.
 
 	TRANSLATORS: keep {items} exactly as written; it becomes the item list.
 ]]
 ns.MESSAGE_LANGUAGES = {
-	{ locale = "enUS", name = "English", announcement = "I have {items}. Open trade!", andWord = "and" },
-	{ locale = "deDE", name = "Deutsch", announcement = "Ich habe {items}. Handel öffnen!", andWord = "und" },
-	{ locale = "esES", name = "Español (EU)", announcement = "Tengo {items}. ¡Abre comercio!", andWord = "y" },
-	{ locale = "esMX", name = "Español (AL)", announcement = "Tengo {items}. ¡Abre comercio!", andWord = "y" },
-	{ locale = "frFR", name = "Français", announcement = "J'ai {items}. Lancez l'échange !", andWord = "et" },
-	{ locale = "itIT", name = "Italiano", announcement = "Ho {items}. Apri lo scambio!", andWord = "e" },
+	{ locale = "enUS", name = "English", lead = "I have {items}.", closing = "Open trade!", andWord = "and" },
+	{ locale = "deDE", name = "Deutsch", lead = "Ich habe {items}.", closing = "Handel öffnen!", andWord = "und" },
+	{ locale = "esES", name = "Español (EU)", lead = "Tengo {items}.", closing = "¡Abre comercio!", andWord = "y" },
+	{ locale = "esMX", name = "Español (AL)", lead = "Tengo {items}.", closing = "¡Abre comercio!", andWord = "y" },
+	{ locale = "frFR", name = "Français", lead = "J'ai {items}.", closing = "Lancez l'échange !", andWord = "et" },
+	{ locale = "itIT", name = "Italiano", lead = "Ho {items}.", closing = "Apri lo scambio!", andWord = "e" },
 	{
 		locale = "koKR",
 		name = "한국어",
-		announcement = "{items} 보유 중입니다. 거래를 거세요!",
+		lead = "{items} 보유 중입니다.",
+		closing = "거래를 거세요!",
 		andWord = "및",
 	},
-	{ locale = "ptBR", name = "Português (BR)", announcement = "Eu tenho {items}. Abra troca!", andWord = "e" },
+	{ locale = "ptBR", name = "Português (BR)", lead = "Eu tenho {items}.", closing = "Abra troca!", andWord = "e" },
 	{
 		locale = "ruRU",
 		name = "Русский",
-		announcement = "У меня есть {items}. Кидайте обмен!",
+		lead = "У меня есть {items}.",
+		closing = "Кидайте обмен!",
 		andWord = "и",
 	},
-	{ locale = "zhCN", name = "简体中文", announcement = "我有 {items}。点我交易！", andWord = "和" },
-	{ locale = "zhTW", name = "繁體中文", announcement = "我有 {items}。點我交易！", andWord = "和" },
+	{
+		locale = "zhCN",
+		name = "简体中文",
+		lead = "我有 {items}。",
+		closing = "点我交易！",
+		andWord = "和",
+	},
+	{
+		locale = "zhTW",
+		name = "繁體中文",
+		lead = "我有 {items}。",
+		closing = "點我交易！",
+		andWord = "和",
+	},
 }
 
 -- English unless the player picks another, whatever the client's own language.
@@ -67,9 +82,14 @@ local function LanguageRow(locale)
 	return languageByLocale[locale or ns.GetMessageLanguage()] or languageByLocale[ns.DEFAULT_MESSAGE_LANGUAGE]
 end
 
--- The default announcement in `locale`, or in the language messages go out in now.
-function ns.GetDefaultAnnouncement(locale)
-	return LanguageRow(locale).announcement
+-- The list sentence in `locale`, or in the language messages go out in now; {items} marks the list.
+function ns.GetAnnouncementLead(locale)
+	return LanguageRow(locale).lead
+end
+
+-- The default closing line in `locale`, or in the language messages go out in now.
+function ns.GetDefaultClosing(locale)
+	return LanguageRow(locale).closing
 end
 
 -- The word before the last item of the announcement's list, in the language messages go out in.

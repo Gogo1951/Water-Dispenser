@@ -14,7 +14,7 @@ L["ADDON_SHORT_NAME"] = "Water Dispenser"
 -- Shared Formats
 --------------------------------------------------------------------------------
 
--- %s is the item's name or link, %d how many of it. Used by the chat prints, the trade status line and the announcement macro.
+-- %s is the item's name or link, %d how many of it. Used by the trade status line and the announcement macro.
 L["FORMAT_ITEM_COUNT"] = "%s x%d"
 -- Stands in for an item's name until the client has loaded it. %d is the item ID.
 L["LOADING_ITEM"] = "Wird geladen: ID %d"
@@ -24,7 +24,8 @@ L["LOADING_ITEM"] = "Wird geladen: ID %d"
 --------------------------------------------------------------------------------
 
 --[[
-	All player-facing chat prints live here, regardless of which feature emits them.
+	The player-facing chat prints, regardless of which feature emits them. The one
+	exception is the run-short print, which reuses the trade panel's TRADE_STATUS_SHORT.
 	In CHAT_LOADED, %s is the add-on version and the menu path is the game client's
 	own labels.
 ]]
@@ -34,15 +35,13 @@ L["CHAT_NO_TRADE"] = "Kein aktives Handelsfenster."
 L["CHAT_COMBAT_BLOCKED"] = "WoW blockiert automatische Handelsvorgänge im Kampf."
 L["CHAT_OPTIONS_IN_COMBAT"] =
 	"Aus Sicherheitsgründen kann das Optionsfenster während des Kampfes nicht geöffnet werden."
--- The item and its count are appended after the colon by the code.
-L["CHAT_MISSING_STACK"] = "Fehlt:"
 --[[
-	%s is the item's name, then the trade partner's name; %d is the Maximum per
-	Player they have reached.
+	%s is the item's link, then the trade partner's name in their class color;
+	%d is the Maximum per Player they have reached.
 ]]
 L["CHAT_PLAYER_CAP_REACHED"] =
 	"%s nicht hinzugefügt. %s hat von dir bereits %d bekommen. Die Zählung beginnt neu, wenn du dich ausloggst oder neu lädst."
--- %s is the item's name; the first %d is the amount that could not be split off, the second the item's full stack size.
+-- %s is the item's link; the first %d is the amount that could not be split off, the second the item's full stack size.
 L["CHAT_SPLIT_NEEDS_FULL_STACK"] =
 	"%s nicht hinzugefügt. Das Spiel wollte %d nicht von einem Stapel abteilen. Setze die Menge auf einen vollen Stapel (%d), um ihn zu übergeben."
 -- %s is the player's class name. "Dispensed Items" must match TAB_DISPENSED_ITEMS.
@@ -56,7 +55,7 @@ L["CHAT_MACRO_FULL"] = "Das Ankündigungs-Makro konnte nicht erstellt werden. Al
 -- Player Tooltips
 --------------------------------------------------------------------------------
 
-L["TOOLTIP_OPEN_TRADE"] = "Handel öffnen!"
+L["TOOLTIP_OPEN_TRADE"] = "Handel öffnen"
 -- %s is the Improved Healthstone talent's name from the client, then the warlock's rank out of its maximum.
 L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
@@ -64,8 +63,8 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 -- Bag Item Tooltips
 --------------------------------------------------------------------------------
 
--- Shown on a carried bag item the player has set up to give away.
-L["TOOLTIP_WILL_DISPENSE"] = "Wird beim Handeln ausgegeben."
+-- Heads the block on a carried bag item the player has set up to give away.
+L["TOOLTIP_WILL_DISPENSE"] = "Beim Handeln ausgegeben"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -75,13 +74,13 @@ L["BUTTON_CLEAR"] = "Handelsfenster leeren"
 L["BUTTON_FILL"] = "Handelsfenster füllen"
 
 --[[
-	The silver status line under the trade panel's buttons. "Fill Trade Window" must
+	The status line under the trade panel's buttons. "Fill Trade Window" must
 	match BUTTON_FILL, and "Dispense" must match TAB_DISPENSE. ADDED's %s is the
 	window's contents, each FORMAT_ITEM_COUNT, joined like the announcement's list.
 	In the rest, %s is an item or collection name unless noted.
 ]]
 L["TRADE_STATUS_ADDED"] = "%s hinzugefügt."
--- %d is how many short.
+-- %d is how many short; %s is the item's name, or its link in the run-short chat print.
 L["TRADE_STATUS_SHORT"] = "%d %s zu wenig. Nicht genug in deinen Taschen."
 L["TRADE_STATUS_SHORT_RESERVE"] = "%d %s zu wenig. Deine Reserve behält den Rest."
 L["TRADE_STATUS_DISPENSE_OFF"] =
@@ -138,12 +137,16 @@ L["MENU_FEATURE_COUNT_ON"] = "%d an"
 L["MENU_FEATURE_COUNT_OFF"] = "%d aus"
 --[[
 	More Features rows, each a feature's name: its switch's caption without
-	Enable. "Open Trade!" names the header TOOLTIP_OPEN_TRADE puts in player
+	Enable. "Open Trade" names the header TOOLTIP_OPEN_TRADE puts in player
 	tooltips.
 ]]
 L["FEATURE_ANNOUNCEMENT_MACRO"] = "Ankündigungs-Makro"
-L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '"Handel öffnen!" in Spieler-Tooltips'
+L["FEATURE_OPEN_TRADE_TOOLTIPS"] = '"Handel öffnen" in Spieler-Tooltips'
 L["FEATURE_BAG_ITEM_TOOLTIPS"] = "Tooltips für Taschengegenstände"
+L["FEATURE_TRADE_WINDOW_PANEL"] = "Handelsfenster-Leiste"
+L["OPTIONS_TRADE_WINDOW_PANEL"] = "Handelsfenster-Leiste aktivieren"
+L["OPTIONS_TRADE_WINDOW_PANEL_DESC"] =
+	"Zeigt neben dem Handelsfenster ein Fenster mit Schaltflächen zum Leeren oder Füllen des Handels, den Herbeizauberungs-Schaltflächen und dem, was der Handel enthält. Ausgeschaltet füllt sich der Handel weiterhin automatisch."
 -- Heads the menu section listing what the player can give right now.
 L["MINIMAP_DISPENSE_REPORT"] = "Ausgabebericht"
 
@@ -222,7 +225,7 @@ L["OPTIONS_COMBAT_NOTIFY_DESC"] =
 L["TAB_INVENTORY_TOOLTIPS"] = "Inventar-Tooltips"
 L["OPTIONS_TOOLTIPS_DESC"] =
 	"Zeigt in Spieler-Tooltips, was Gruppenmitglieder, die Water Dispenser verwenden, zum Verschenken eingerichtet haben, und markiert die Gegenstände, die du selbst verschenkst, in deinen eigenen Taschen."
-L["OPTIONS_SHOW_INVENTORY"] = '"Handel öffnen!" in Spieler-Tooltips aktivieren'
+L["OPTIONS_SHOW_INVENTORY"] = '"Handel öffnen" in Spieler-Tooltips aktivieren'
 L["OPTIONS_SHOW_INVENTORY_DESC"] =
 	"Fügt Spieler-Tooltips einen Water Dispenser-Block hinzu, der auflistet, was sie zum Verschenken eingerichtet haben und wie viele sie davon abgeben können. Dein eigener wird immer angezeigt, ob du in einer Gruppe bist oder nicht."
 L["OPTIONS_BAG_TOOLTIPS"] = "Tooltips für Taschengegenstände aktivieren"
@@ -335,21 +338,15 @@ L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Nichts anzukündigen, solange Ausgabe aktivieren ausgeschaltet ist. Schalte es unter Water Dispenser > Ausgabe ein."
 
--- The announcement composer: the language the macro is written in, the box, its tokens and its Reset.
+-- The announcement composer: the language the macro is written in, the closing line after the list, and its Reset.
 L["SEND_MESSAGES_IN"] = "Nachrichten senden auf"
 L["SEND_MESSAGES_IN_DESC"] =
-	"Legt die Sprache fest, in der das Ankündigungs-Makro geschrieben wird. Wählst du eine andere Sprache, wird deren Standardtext eingesetzt, außer du hast deinen eigenen geschrieben."
-L["OPTIONS_ANNOUNCEMENTS_MESSAGE"] = "Nachricht"
--- TRANSLATORS: keep {items}, {water} and {food} exactly as written; they are the tokens players type into the box.
-L["OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC"] =
-	"Legt fest, was das Ankündigungs-Makro sagt. {items} wird zu deinen Gegenständen mit ihrer Anzahl, {water} zur Menge an herbeigezaubertem Wasser, die du verschenken kannst, und {food} zur Menge an herbeigezaubertem Essen. Lass es leer, und das Makro sagt nichts."
--- "Water Dispenser" must match ADDON_TITLE.
-L["OPTIONS_ANNOUNCEMENTS_SIGN_OFF_DESC"] =
-	"Wird jeder Ankündigung von Water Dispenser angehängt, damit andere Spieler erkennen, dass sie von einem Add-on stammt."
--- TRANSLATORS: each %s is a token, {items}, {water} then {food}, drawn in blue.
-L["OPTIONS_ANNOUNCEMENTS_TOKENS"] = "Platzhalter: %s deine Gegenstände, %s deine Wassermenge, %s deine Essensmenge"
-L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "Zu lang, daher wird stattdessen der Standardtext gesendet."
-L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "Setzt die Nachricht auf den Standardtext zurück."
+	"Legt die Sprache fest, in der das Ankündigungs-Makro geschrieben wird. Wählst du eine andere Sprache, wird deren Standard-Schlusssatz eingesetzt, außer du hast deinen eigenen geschrieben."
+L["OPTIONS_ANNOUNCEMENTS_CLOSING"] = "Schlusssatz"
+L["OPTIONS_ANNOUNCEMENTS_CLOSING_DESC"] =
+	"Legt fest, was die Ankündigung nach der Liste deiner verschenkbaren Gegenstände sagt. Lass es leer, und die Liste beendet die Zeile."
+L["OPTIONS_ANNOUNCEMENTS_TOO_LONG"] = "Zu lang, daher wird stattdessen der Standard-Schlusssatz gesendet."
+L["OPTIONS_ANNOUNCEMENTS_RESET_DESC"] = "Setzt den Schlusssatz auf den Standardtext zurück."
 
 -- The connector before the last entry of a list in the UI's own language, used by the trade status line.
 L["ANNOUNCEMENTS_AND"] = "und"

@@ -16,8 +16,8 @@ local MESSAGE_MAX_LENGTH = ns.CHAT_MESSAGE_MAX_LENGTH - 25
 -- Healthstones are Common quality; the talent row has no single item to read it from.
 local HEALTHSTONE_QUALITY = 1
 
--- Leading pad on each row, matching the other add-ons' tooltip blocks.
-local ROW_INDENT = " "
+-- Leading pad on each row: two spaces, so the rows read as sitting under the header.
+local ROW_INDENT = "  "
 
 -- Coalesces a burst of bag changes into one broadcast.
 local BROADCAST_DEBOUNCE = 2
@@ -462,12 +462,15 @@ local function AddSpareBlock(tooltip, unit)
 	end
 
 	--[[
-		The branded line a chat print carries, led by the Short Name: blue name, gray
-		separator, white body. Item names keep their quality color rather than the
-		silver other add-ons use for a plain label, because here the label is an item.
+		The house tooltip header: the title gold on the left, the Short Name gray on
+		the right. Item names keep their quality color rather than the silver other
+		add-ons use for a plain label, because here the label is an item.
 	]]
 	tooltip:AddLine(" ")
-	tooltip:AddLine(ns.BuildTooltipBrandedLine(L["TOOLTIP_OPEN_TRADE"]))
+	tooltip:AddDoubleLine(
+		GetColor("TITLE") .. L["TOOLTIP_OPEN_TRADE"] .. "|r",
+		GetColor("MUTED") .. L["ADDON_SHORT_NAME"] .. "|r"
+	)
 	for _, row in ipairs(rows) do
 		-- Quantity switched off keeps the name column and drops the number.
 		tooltip:AddDoubleLine(

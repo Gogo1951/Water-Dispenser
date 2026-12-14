@@ -26,7 +26,7 @@ Water-Dispenser/
 ├── Data/
 │   ├── Flavor.lua                     ns.FLAVOR from the TOC, ns.IS_DISCOVERY, ns.DATA_FOLDER
 │   ├── Data.lua                       Locale init, identity constants, registry names, palette, classes, collection meta
-│   ├── Message-Languages.lua          ns.MESSAGE_LANGUAGES: every announcement language's name, default text and "and" word
+│   ├── Message-Languages.lua          ns.MESSAGE_LANGUAGES: every announcement language's name, list sentence, default closing line and "and" word
 │   ├── Default-Settings.lua           ns.DATABASE_DEFAULTS, profile scope only
 │   ├── Vanilla/
 │   │   └── Collections-Vanilla.lua    ns.COLLECTIONS and ns.HEALTHSTONE_TALENT_SPELLS; returns early under Discovery
@@ -45,15 +45,15 @@ Water-Dispenser/
 ├── Diagnostics/                       Diagnostics-Kit.lua is the shared kit; Manifests.lua is this add-on's part
 ├── Features/
 │   ├── Core.lua                       ns.State, version, the event dispatcher, AceDB setup, other-client prune, migration, login sequence
-│   ├── Utilities.lua                  Combat and hidden-value guards, colors, reverse-lookups, amount readers, item gates, ns.JoinList
-│   ├── Announcements.lua              Branded print lines, group-channel resolver, the "- Dispenser" macro and its tokens
+│   ├── Utilities.lua                  Combat and hidden-value guards, colors, reverse-lookups, amount readers, item gates, chat-print item links and class-colored names, ns.JoinList
+│   ├── Announcements.lua              Branded print lines, group-channel resolver, the "- Dispenser" macro (list sentence plus closing line)
 │   ├── Inventory-Scanner.lua          Bag scan and cache, rank pickers, the macro and tooltip snapshots
 │   ├── Bag-Moves.lua                  The only bag writes: merge, split, stow, and the post-trade restack
 │   ├── Session-Ledger.lua             Per-partner session totals, partner key, cap-notice latch
 │   ├── Trade-Status.lua               The trade panel's status line
 │   ├── Stack-Shaping.lua              ns.ShapeStack, its move ceilings, bounce check and settle window
 │   ├── Dispenser.lua                  The fill, lockbox for rogues, step-aside, mid-trade conjure placement, trade events, ns.SetDispense
-│   ├── Trade-UI.lua                   Clear and Fill buttons and the status line beside the trade window
+│   ├── Trade-UI.lua                   The window beside the trade window: title, Clear and Fill, status line, Options foot; ns.TRADE_BUTTON_* sizes
 │   ├── Conjure-Buttons.lua            Secure conjure buttons under Fill, ranked for the partner
 │   ├── Group-Spares.lua               Addon-message broadcast of the offer, and the unit-tooltip block
 │   ├── Item-Tooltips.lua              The bag-item tooltip line
@@ -109,7 +109,7 @@ TOC blocks: `Includes → Locales → Data → Features → Diagnostics → Opti
 
 - `Locales` before `Data`: `Data/Data.lua` calls `GetLocale` on `ns.LOCALE_NAME`.
 - `Data/Flavor.lua` first in Data: the Vanilla and Discovery data files both load on the Vanilla TOC and each returns early on `ns.IS_DISCOVERY`, so exactly one builds the tables.
-- `Data/Message-Languages.lua` before `Data/Default-Settings.lua`, which calls `ns.GetDefaultAnnouncement` at file scope for the `Announcements.Message` default.
+- `Data/Message-Languages.lua` after the flavor folder (File Group Order) and before `Data/Default-Settings.lua`, which calls `ns.GetDefaultClosing` at file scope for the `Announcements.Closing` default.
 - Flavor folder before `Features/Utilities.lua`, which builds `ns.ITEM_TO_COLLECTION`, `ns.ITEM_RANK`, `ns.ITEM_LEVEL`, `ns.SPELL_TO_COLLECTION`, `ns.SPELL_TO_ITEMS` and `ns.COLLECTION_NAME_ITEM_ID` at file scope. `Features/Conjure-Buttons.lua` builds its `RANKS` lists from those at file scope too.
 - `Features/Menu-Kit.lua` after `Utilities.lua`, then `Minimap-Menu.lua` (calls `Kit.SetText` and `Kit.CreateMenu` at file scope), then `Minimap-Button.lua`.
 - `Diagnostics/Diagnostics-Kit.lua` first in Diagnostics, then `Manifests.lua`; the kit reads the manifests only when a report runs or the panel draws.
@@ -203,7 +203,7 @@ The trade side panel needs no combat handling: plain insecure buttons parented t
 - Locked slots are never candidates. Locked slots beyond those the window accounts for are moves in flight: the rank sets `inFlight` and waits.
 - Whole slots go in only when full (or stack size uncached) or exactly what is owed, biggest first. `PlaceStack` verifies before lifting (not locked, count still matches, cursor holds something after pickup) and returns `placed, full`; only `full` ends the pass.
 - Still short: `ns.ShapeStack` builds one slot of exactly the remainder (capped at a full stack and at what the reserve allows) for the next pass to place whole. Skipped while the item is settling, and while a conjure watch is armed. If shaping is impossible, loose slots go over as they are.
-- Short after all that: set `ns.State.MissingStack`, record a short note, and print `CHAT_MISSING_STACK` only with `MissingStackWarnings` on and nothing in flight.
+- Short after all that: set `ns.State.MissingStack`, record a short note, and print it (`ReportMissing`) only with `MissingStackWarnings` on and nothing in flight. The print reuses the status line's `TRADE_STATUS_SHORT` with the item as a link (`ns.GetItemConfigLink`); there is no chat-only shortfall string.
 - Ends with `ns.RefreshTradeStatus()`.
 
 **`ns.State.MissingStack` lives and dies with one trade**: cleared in `OnTradeShow` and `OnTradeClosed`. `OnBagUpdate` fills on the flag alone, so a leftover flag would auto-fill the next trade past a declined `OnTradeShow`.
@@ -214,11 +214,13 @@ Notices that explain an empty window, gated differently on purpose:
 |---|---|---|
 | `CHAT_COMBAT_BLOCKED` | `CombatNotifications` | None |
 | `CHAT_PLAYER_CAP_REACHED` | Ungated | Per item per trade (`ns.ClaimSessionCapNotice`) |
-| `CHAT_MISSING_STACK` | `MissingStackWarnings`, never while `inFlight` | None |
+| `TRADE_STATUS_SHORT` (printed) | `MissingStackWarnings`, never while `inFlight` | None |
 | `CHAT_SPLIT_NEEDS_FULL_STACK` | `MissingStackWarnings` | Per item per trade (spends the item's move budget) |
 | `CHAT_NONE_ACTIVE_FOR_CLASS` | `MissingStackWarnings`, forced fill only | Once per session |
 
 A `Distribute` or `GuildiesOnly` gate that empties the window prints nothing; the status line says it.
+
+Prints name the item by link (`ns.GetItemConfigLink`: the bag item's own link, else the naming item's, else the plain name for a `NameKey` collection or an uncached item). `CHAT_PLAYER_CAP_REACHED` names the rank this partner would get (`ns.BestRankItemId` at their level) and the partner in their class color (`ns.ClassColoredName`, which looks Options-Kit up at call time).
 
 ### Step-Aside
 
@@ -249,15 +251,20 @@ Group Spares caches its composed offer (`cachedOffer`); see Group Spares.
 
 ### Trade Side Panel and Conjure Buttons
 
-- `Features/Trade-UI.lua`: Clear (`ns.ClearTrade`) and Fill (`ns.FillTrade(true)`) in a frame parented to `UIParent`, anchored to the right of `TradeFrame` with its strata. Never re-parented into `TradeFrame`. Attached in `OnTradeShow` only when `ns.HasItemsForPlayer()`; Dispense off still shows it, since Fill is then the manual path.
+- `Features/Trade-UI.lua`: a window on Menu-Kit's plate (`Kit.AddPlate`, `Kit.AddWindowHeader`, `Kit.AddWindowRow`), parented to `UIParent`, anchored to the right of `TradeFrame` with its strata. Never re-parented into `TradeFrame`. Attached in `OnTradeShow` only when `ns.HasItemsForPlayer()`; Dispense off still shows it, since Fill is then the manual path.
+- Top to bottom: the title (`ADDON_TITLE` alone, a README-Notes exception), Clear (`ns.ClearTrade`), Fill (`ns.FillTrade(true)`), the conjure buttons when they show, the status line, then a separator and an Options row that opens the options panel (the menu's foot, a README-Notes exception).
+- Its height follows what it holds: `Relayout` (from `SetStatusAnchor` and `SetStatus`) re-measures Fill, the conjure holder (`statusAnchor`), the status text and the foot. The panel is insecure, so it resizes freely in combat.
+- The close button calls `Detach` and `ns.RefreshConjureButtons`: panel and conjure buttons stay hidden until the next `TRADE_SHOW`; the trade itself stays open.
+- `ns.TRADE_BUTTON_WIDTH`, `ns.TRADE_BUTTON_HEIGHT`, `ns.TRADE_BUTTON_GAP` and `ns.TRADE_GROUP_GAP` size and space Clear, Fill and the conjure buttons alike.
 - `ns.ClearTrade` wipes `placedThisTrade`, so the next pass reads the still-locked cleared slots as in flight and waits.
-- **Status line** (`ns.RefreshTradeStatus`, `Trade-Status.lua`): never chat. With items in the window, `TRADE_STATUS_ADDED` over the window's own slots plus the first short note. Empty, `ns.State.Trade.Note` (trade-wide reason, set by `ns.ResetTradeStatus`) else the first `HoldReasons` entry. "First" walks `ns.BUILTIN_ORDER` then sorted user keys, never `pairs()` order. Repaints at the end of each fill pass, on Clear, on a step-aside, on `TRADE_PLAYER_ITEM_CHANGED`, and when a pending name arrives.
+- **Status line** (`ns.RefreshTradeStatus`, `Trade-Status.lua`): never chat. With items in the window, `TRADE_STATUS_ADDED` over the window's own slots plus the first short note. Empty, `ns.State.Trade.Note` (trade-wide reason, set by `ns.ResetTradeStatus`) else the first `HoldReasons` entry. "First" walks `ns.BUILTIN_ORDER` then sorted user keys, never `pairs()` order. Repaints at the end of each fill pass, on Clear, on a step-aside, on `TRADE_PLAYER_ITEM_CHANGED`, and when a pending name arrives. `SetStatus(text, kind)` colors it: `"done"` green (`ON`), `"short"` red (`OFF`), anything else gray (`MUTED`).
 - **Conjure buttons** (`Conjure-Buttons.lua`): one `SecureActionButtonTemplate` per built-in collection the player knows a spell for.
     - `ns.GetConjureSpell(key, partnerLevel)`: best known rank whose item the partner can use; a `Unique` collection skips a tier already carried; else the lowest known rank (second return `true`). The choice goes to `ns.conjureChoices` for the tooltip and the report.
     - `spell` attribute is the spell ID; the label is `C_Spell.GetSpellName`, and an unloaded name hides that button.
     - Registered `"AnyUp", "AnyDown"`: a single-stroke registration never fires when `ActionButtonUseKeyDown` picks the other stroke (seen on TBC Anniversary).
     - The holder is parented to `UIParent` and **positioned by screen coordinates** under Fill (`PlaceHolder`, scale-corrected), never anchored to it. Its `OnUpdate` follows the trade window out of combat. When Fill has no position yet (anchored this frame), `ns.RefreshConjureButtons` retries next frame via `C_Timer.After(0, ...)`.
-    - Shown only beside a showing trade panel with `ConjureButtons` and `Dispense` both on. The status line re-anchors under the holder (`SetStatusAnchor`) while it shows.
+    - It sits inside the panel's plate, so its frame level is set above the panel's each time it shows.
+    - Shown only beside a showing trade panel with `ConjureButtons` and `Dispense` both on. The status line re-anchors under the holder (`SetStatusAnchor`) while it shows, which also grows the panel around it.
 
 ### Conjure During a Trade
 
@@ -306,11 +313,11 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
 - **Keys**: `Name-Realm`, matching `CHAT_MSG_ADDON`'s sender. `UnitKey` fills a missing realm from `GetNormalizedRealmName`, falling back to `GetRealmName` (nil during a loading screen), and strips spaces, hyphens and periods. The prune walks real unit tokens (`RosterKeys`), so the feature rests on one assumption: `UnitKey`'s output matches the sender spelling. A mismatch is silent; the Inventory Tooltips report flags `no roster match`.
 - **Healthstone row**: before Wrath, a stone made at 0, 1 or 2 points of Improved Healthstone is a different unique item, so a raid coordinates on the rank. A warlock always gets a talent row (rank = highest of `ns.HEALTHSTONE_TALENT_SPELLS` known, locale-independent), named by `C_Spell.GetSpellName`, with carried healthstones folded into it. The count preference travels with the talent (`TalentShowQuantity`), since a warlock with no stone sends no item.
 - **Hook path**: `GameTooltip:HasScript("OnTooltipSetUnit")` picks it. Era and TBC Anniversary hook the script (TBC ships `TooltipDataProcessor`, but its `GameTooltip` never passes through it). Forever has no such script (hooking it throws and kills the rest of login) and uses a Unit post-call gated to `GameTooltip`. Recorded in `ns.unitTooltipPath`.
-- Header: `ns.BuildTooltipBrandedLine` (the Short Name); rows keep item quality color.
+- Header: the house tooltip header, a double line with `TOOLTIP_OPEN_TRADE` gold (`TITLE`) on the left and `ADDON_SHORT_NAME` gray (`MUTED`) on the right; rows sit under it indented by `ROW_INDENT` and keep item quality color.
 
 ### Bag Item Tooltips
 
-- `Features/Item-Tooltips.lua` adds one `TOOLTIP_WILL_DISPENSE` line (Short Name branding) when the item has a config key (`ns.GetItemConfigKey`) and is active for the player's class, gated on `Dispense` and `ShowBagTooltips`.
+- `Features/Item-Tooltips.lua` adds one header under a blank spacer, the same house header as Group Spares (`TOOLTIP_WILL_DISPENSE` gold left, `ADDON_SHORT_NAME` gray right), when the item has a config key (`ns.GetItemConfigKey`) and is active for the player's class, gated on `Dispense` and `ShowBagTooltips`.
 - Path picked by `GameTooltip:HasScript("OnTooltipSetItem")`. Era/TBC: `hooksecurefunc(GameTooltip, "SetBagItem")`, bag-scoped by its own arguments with `ns.LAST_BAG_INDEX`, so it survives replacement bag add-ons. Forever: an Item post-call gated by `GetCarriedBagSlot`. Recorded in `ns.bagTooltipPath`.
 - Hooking the setter, not `OnTooltipSetItem`, keeps the line when a tooltip add-on clears and refills. Installed one frame after `PLAYER_LOGIN` so it wraps everyone else's hooks and lands last; it re-`Show()`s the tooltip after adding.
 
@@ -328,12 +335,12 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
 
 - No `SendChatMessage` anywhere. `Features/Announcements.lua` keeps one per-character macro, `MACRO_NAME`, in sync; the player fires it. Don't add a send path.
 - `SyncMacroState`, via the debounced `ScheduleUpdate` (`UPDATE_DEBOUNCE`) on `BAG_UPDATE_DELAYED`, `GROUP_ROSTER_UPDATE`, `PLAYER_ENTERING_WORLD`, combat end and `ns.RefreshAnnouncementMacro`. Enabled and missing: silent `CreateMacro` in the per-character slot. Enabled and present: `EditMacro` only when the body differs from `lastMacroBody`. Disabled and present: delete and print `CHAT_MACRO_DELETED`. `macroFullWarned` latches the slots-full print until a create succeeds.
-- Body source: `BuildAnnouncementParts` (exported as `ns.BuildAnnouncementParts`) from `ns.BuildAnnouncementSnapshot()`, in `ns.BUILTIN_ORDER` then user items by name; it returns the list's parts and per-collection `counts` for `{water}` / `{food}`. Empty with `Dispense` off (the macro stays, with an empty body).
-- **The wording is the player's**: `ns.db.profile.Announcements.Message`, typed in the Announcements panel. Tokens `{items}`, `{water}`, `{food}` are replaced by `FillTokens` through functions, so a `%` in the player's text can never break the fill. Empty text leaves the body empty.
-- **Sent format**: channel slash + `ns.TARGET_MARKER` + filled text + ` // ` + `ADDON_SHORT_NAME`, wrapped in code (`WrapMessage`) on every client; the saved text never holds the marker or sign-off. Branding is always added in code (`BrandedLine` for prints and tooltips too). `ns.GetGroupChatChannel` (instance chat first) is shared with Group Spares.
-- **Message language** (`ns.db.profile.messageLanguage`, `Data/Message-Languages.lua`): the language other players read, apart from the UI's. Each `ns.MESSAGE_LANGUAGES` row gives the default text and the list's "and" word (`ns.GetAnnouncementAndWord`, passed to `ns.JoinList`). Defaults live in Data, not `Locales/`, because AceLocale loads only the client's own file. `ns.GetMessageLanguage` reads an unknown saved code as English. `ns.SetMessageLanguage` swaps in the new default only while the text still equals the old language's default.
-- `ns.BuildAnnouncementMacroBody(parts, channelSlash, counts, text)` is a pure builder (the Message Length report measures with it). `FitMacroBody` measures in bytes against `MACRO_BODY_LIMIT` and cuts the list at part boundaries (closing ` ...`), never inside a link, never by comma search. Wording too long even with one item gives way to `ns.GetDefaultAnnouncement()` in the chosen language; the saved text is kept. `ns.IsAnnouncementTooLong` drives the panel's warning row.
-- `ns.BuildAnnouncementMessage` (no slash, untruncated, default swapped in when too long) feeds the panel's Example (`Kit.SentLine("PARTY", ...)`) and Diagnostics.
+- Body source: `BuildAnnouncementParts` (exported as `ns.BuildAnnouncementParts`) from `ns.BuildAnnouncementSnapshot()`, in `ns.BUILTIN_ORDER` then user items by name; it returns one part per item. Empty with `Dispense` off (the macro stays, with an empty body).
+- **Two pieces of text**: the list sentence (`ns.GetAnnouncementLead()`, the language row's `lead`, `{items}` marking the list) is always the add-on's; the closing line after it (`ns.db.profile.Announcements.Closing`) is the player's, typed in the Announcements panel. `ComposeBody` puts the list in through a function, so a `%` in an item name can never break the fill, then appends the closing line. An empty closing line lets the list end the line; it never empties the body.
+- **Sent format**: channel slash + `ns.TARGET_MARKER` + list sentence + closing line + ` // ` + `ADDON_SHORT_NAME`, wrapped in code (`WrapMessage`) on every client; the saved closing line never holds the marker or sign-off. Branding is always added in code (`BrandedLine` for prints). `ns.GetGroupChatChannel` (instance chat first) is shared with Group Spares.
+- **Message language** (`ns.db.profile.messageLanguage`, `Data/Message-Languages.lua`): the language other players read, apart from the UI's. Each `ns.MESSAGE_LANGUAGES` row gives the list sentence, the default closing line and the list's "and" word (`ns.GetAnnouncementAndWord`, passed to `ns.JoinList`). Defaults live in Data, not `Locales/`, because AceLocale loads only the client's own file. `ns.GetMessageLanguage` reads an unknown saved code as English. `ns.SetMessageLanguage` swaps in the new default closing only while the saved one still equals the old language's default.
+- `ns.BuildAnnouncementMacroBody(parts, channelSlash, closing)` is a pure builder (the Message Length report measures with it). `FitMacroBody` measures in bytes against `MACRO_BODY_LIMIT` and cuts the list at part boundaries (closing ` ...`), never inside a link, never by comma search; a cut list drops the period right after `{items}` (`ComposeBody`'s `cut`), so it never ends in four dots. A closing line too long even with one item gives way to `ns.GetDefaultClosing()` in the chosen language; the saved one is kept. `ns.IsAnnouncementTooLong` drives the panel's warning row.
+- `ns.BuildAnnouncementMessage` (no slash, untruncated, default closing swapped in when too long) feeds the panel's Example (`Kit.SentLine("PARTY", ...)`) and Diagnostics.
 
 ### Single Entry Points
 
@@ -359,7 +366,7 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
     - The Distribute dropdown and the Add an Item picker carry an explicit `sorting`; AceGUI would otherwise sort numeric-looking keys numerically.
     - With `Dispense` off every page leads with `OPTIONS_ITEMS_DISPENSE_OFF` (`Kit.StatusLine`); `ns.SetDispense` repaints when it flips.
     - After add or remove: `ns.RefreshSettings` then `AceConfigDialog:SelectGroup` (new item's page, or `addItem`).
-- **Announcements** (`Options-Announcements.lua`): the switch, Send Messages In (`ns.SetMessageLanguage`), the message row (caption, marker, box, sign-off cells summing to `Kit.ROW_WIDTH`), the tokens line, the Too Long warning (`ns.IsAnnouncementTooLong` with the bags and channel now), Reset (writes `ns.GetDefaultAnnouncement()`), and the Example. The box trims on `set`, then refreshes giveaways.
+- **Announcements** (`Options-Announcements.lua`): the switch, Send Messages In (`ns.SetMessageLanguage`), the Closing Line row (`Kit.LabelRow` with an `input`), the Too Long warning under the box (`WarningRow`, `ns.IsAnnouncementTooLong` with the bags and channel now), Reset (writes `ns.GetDefaultClosing()`), and the Example, hidden only with the switch off. The box trims on `set`, then refreshes giveaways.
 - `ns.NUMBER_BOX_WIDGET_TYPE` (`Options-Utilities.lua`) wraps the stock EditBox to relabel its button "Apply". It's its own registered type, guarded, never a library patch.
 - The Dispense panel's Example lines pass `ns.BuildPrintLine`, so they show the exact chat print.
 
@@ -379,40 +386,44 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - `ns.DIAGNOSTIC_REPORTS_OWN`: Settings tab: Trade & Fill (`ns:BuildTradeFillReport`), Conjure & Restack, Announcement Macro, Inventory Tooltips, Display Context; Localization tab: Message Length. One report per silent failure, so a player pastes only the one matching their problem.
 - Reports read through copy-returning getters (`ns.GetFillState`, `ns.GetTradeGates`, `ns.GetShapingState`, `ns.GetConjureButtonsState`, `ns.GetRestackState`, `ns.GetAnnouncementState`, `ns.GetGroupSparesState`) and never change state. They never call `ns.ScanInventory` (it moves `fillBaseline`): Trade & Fill walks the bags itself, and the Announcement report builds its would-be body only with no trade open. Trade & Fill's lockbox scan tooltip has a name of its own (`LOCKBOX_SCAN_TOOLTIP_NAME`), since each scan reads its lines by global name.
 - Display Context is the add-on's own (`BuildDisplayContextReport`) and reads the menu through `ns.Menu`, `ns.IsMenuShown`, `ns.FEATURES` and `ns.optionsFrames`, so renaming any of them blanks its lines.
-- Message Length (`BuildMessageLengthReport`) builds the longest macro the saved wording and this client's item names allow, through `ns.BuildAnnouncementMacroBody`, and writes no macro.
+- Message Length (`BuildMessageLengthReport`) builds the longest macro the saved closing line and this client's item names allow, through `ns.BuildAnnouncementMacroBody`, then the default closing when the two differ, and writes no macro.
+- Trade & Fill flags a panel hidden mid-trade while an item is on: closed with its close button, or nothing was on at `TRADE_SHOW` (the panel attaches only then).
 - `ns.DIAGNOSTIC_SPELLS`, `ns.DIAGNOSTIC_NAME_LOOKUPS`, `ns.DIAGNOSTIC_DATA_SOURCES`: built from the data by path, so no ID lives in the diagnostics files. `ns.COLLECTIONS` rows are read by position (`RowField`).
 - Event log: `ns.DIAGNOSTIC_EVENT_EXCLUDE` drops `BAG_UPDATE`; the fill writes its own trail through `ns:LogEventNow` (`BAG_UPDATE`, `PLACE`, `SHAPE`, `FILL`, `SPLIT`), each only while logging. `ns.DIAGNOSTIC_MESSAGE_EVENTS` keeps a `GET_ITEM_INFO_RECEIVED` the Dispensed Items tree (`ns.IsItemNamePending`) or the status line (`ns.IsTradeStatusNamePending`) is waiting on, and a `UNIT_SPELLCAST_SUCCEEDED` for a conjure spell; `ns.DIAGNOSTIC_GATED_EVENTS` keeps a `CHAT_MSG_ADDON` only on `ns.ADDON_MESSAGE_PREFIX`.
 - `ns.diagnostics` is in-memory, so the panel starts off every login.
 
 ## Files That Change Together
 
-- **New built-in collection**: `ns.COLLECTIONS` in every flavor folder's `Collections-<Folder>.lua` (positional `Items` rows read by index in `Features/Utilities.lua` and by `RowField` in `Manifests.lua`); `ns.COLLECTION_META` (`Icon`, `Unique`) and `ns.BUILTIN_ORDER` in `Data/Data.lua`; a block in `ns.DATABASE_DEFAULTS.profile.Items`. Its label, spells, Validate Data rows and name lookups follow automatically. A token for it in the announcement means `FillTokens` plus the token locale strings.
+- **New built-in collection**: `ns.COLLECTIONS` in every flavor folder's `Collections-<Folder>.lua` (positional `Items` rows read by index in `Features/Utilities.lua` and by `RowField` in `Manifests.lua`); `ns.COLLECTION_META` (`Icon`, `Unique`) and `ns.BUILTIN_ORDER` in `Data/Data.lua`; a block in `ns.DATABASE_DEFAULTS.profile.Items`. Its label, spells, Validate Data rows and name lookups follow automatically.
 - **New registered event**: `ns.RegisterEvent` in the owning `Init*`; its API check in `ns.DIAGNOSTIC_API_CHECKS` if it needs a new API. A firehose also goes in `ns.DIAGNOSTIC_MESSAGE_EVENTS` or `ns.DIAGNOSTIC_GATED_EVENTS`, or `ns.DIAGNOSTIC_EVENT_EXCLUDE` + `ns:LogEventNow` in its handler (all in `Diagnostics/Manifests.lua`).
 - **New setting**: its key in `ns.DATABASE_DEFAULTS.profile`, its options row, its label and `desc` in every locale. It also needs `ns.RefreshGiveaways()` in `set` if it changes what's on offer or what the macro says. A hand-written `set` ends with `ns.RefreshSettings()`.
 - **New feature switch**: a record in `ns.FEATURES` (order there is order on the General panel and in More Features); its `FEATURE_*` name key plus caption and `desc` keys in every locale; `Kit.FeatureSwitch(setting, order)` atop its own panel. The General panel, the menu and the Display Context count pick it up from the list.
 - **New per-item field**: each built-in block under `Items` in `Data/Default-Settings.lua`, *and* the literal the Add an Item button writes in `Options/Options-Dispensed-Items.lua`; readers tolerate nil (older user items). A field that changes amounts calls `ns.ResetSessionLedger(key)`.
 - **New `Distribute` mode**: `ns.DISTRIBUTE_MODES`, `ns.IsItemDistributableNow`, and an `OPTIONS_ITEM_DISTRIBUTE_<MODE>` key (looked up by composed name).
-- **New message language**: a row in `ns.MESSAGE_LANGUAGES` (`Data/Message-Languages.lua`) in the master locale order, its default holding `{items}`.
-- **New announcement token**: `FillTokens` in `Announcements.lua`, the counts `BuildAnnouncementParts` returns, `OPTIONS_ANNOUNCEMENTS_TOKENS` and `OPTIONS_ANNOUNCEMENTS_MESSAGE_DESC` in every locale, and the Message Length report.
-- **Announcement format**: `AnnouncementPrefix` / `AnnouncementSuffix` / `WrapMessage` / `FitMacroBody` in `Announcements.lua`; the message row's marker and sign-off cells in `Options-Announcements.lua` (`ns.TARGET_MARKER` and `ns.TARGET_MARKER_TEXTURE` must name the same mark); the Announcement and Message Length reports in `Manifests.lua`.
+- **New message language**: a row in `ns.MESSAGE_LANGUAGES` (`Data/Message-Languages.lua`) in the master locale order: its `lead` holding `{items}`, its `closing`, its `andWord`.
+- **Announcement format**: `AnnouncementPrefix` / `AnnouncementSuffix` / `ComposeBody` / `WrapMessage` / `FitMacroBody` in `Announcements.lua`; the Announcement and Message Length reports in `Manifests.lua`.
+- **Trade panel layout**: the sizes and gaps at the top of `Features/Trade-UI.lua` (`ns.TRADE_BUTTON_*`, `ns.TRADE_GROUP_GAP`), read by `PlaceHolder`, `CreateButtons` and `ns.RefreshConjureButtons` in `Conjure-Buttons.lua`; anything added to the panel also goes in `Relayout`, or the window won't grow to hold it.
 - **Lockbox detection**: `IsLockedBagItem` in `Dispenser.lua` and the Trade & Fill report's scan (`ReadsLocked`) in `Manifests.lua` read the same `LOCKED` line.
 - **Wire format**: `EncodeOffer` and `DecodeInto` in `Group-Spares.lua`, together; a format or prefix change splits groups across releases.
 
 ## Saved Variables
 
 - `WaterDispenserDB` (`ns.SAVED_VARIABLES_NAME`): the whole configuration, via AceDB-3.0 in `SetupDatabase` at `PLAYER_LOGIN`.
-- **Model: Simple.** One shared `"Default"` profile; everything in `ns.db.profile`, `ns.db.global` unused. Nothing stored differs by character, so a new setting is a profile key. **Reset Profile clears everything**: mini-map position, every per-item amount, every user-added item, the message language and the player's announcement wording.
+- **Model: Simple.** One shared `"Default"` profile; everything in `ns.db.profile`, `ns.db.global` unused. Nothing stored differs by character, so a new setting is a profile key. **Reset Profile clears everything**: mini-map position, every per-item amount, every user-added item, the message language and the player's closing line.
 - `PruneOtherClientCharacters` runs right after `AceDB:New` (Style Guide → SAVED VARIABLES → Other-Client Characters).
 - `ns:ApplyProfile` (on `OnProfileChanged` / `OnProfileReset` / `OnProfileCopied`) re-stamps collection meta, refreshes giveaways and conjure buttons, re-points LibDBIcon at the new `minimap` table through `ns:ApplyMinimapButton` (LibDBIcon keeps the table it was registered with), then `ns.RefreshSettings` repaints every panel and the open menu.
 - **No default-list seeding.** The three built-ins are AceDB table defaults, physically copied into the profile when first read. `ns.RefreshCollectionMeta` reads each (re-stamping `NoRemove`), which is what puts them in `FillTrade`'s `pairs()` walk; don't make that a lazy metatable. User items get no AceDB defaults. Nothing refills on empty.
 - `Items` is keyed by collection name (built-ins) or numeric item ID (user items). No name or icon is stored.
 - `PlayerClasses` stores an unchecked class as explicit `false`; a missing key would be re-supplied from the built-in default.
 - `Distribute` strings are saved format; every read goes through `ns.NormalizeDistribute`, which folds retired `"Group"` / `"Raid"` (or anything unknown) to `"Always"` without rewriting the file.
-- `messageLanguage` is a locale code, read through `ns.GetMessageLanguage`; `Announcements.Message` is the player's wording, its default the English text.
+- `messageLanguage` is a locale code, read through `ns.GetMessageLanguage`; `Announcements.Closing` is the player's closing line, its default the English one. The list sentence is never saved.
 
 ### Migration Chain
 
-- `MigrateMessageLanguage` (`Features/Core.lua`, remove after 2027-01-10): before `AceDB:New` fills defaults, each raw profile with the macro on and no `messageLanguage` gets the client's locale (when listed and not English), and that language's default where no text was saved. Stamps `messageLanguageMigrated` at the saved table's root (`ns.db.sv`), outside any profile, so it runs once per account and a later pick of English sticks.
+Both run in `SetupDatabase` (`Features/Core.lua`) on the raw saved table, before `AceDB:New` fills defaults, in this order:
+
+- `MigrateAnnouncementClosing` (remove after 2027-03-13): the retired `Announcements.Message` box (with its `{items}`, `{water}`, `{food}` tokens) is nilled, since old wording can't be split into list and closing. A profile sending in another language with no `Closing` gets that language's default closing; an English one falls back to the AceDB default.
+- `MigrateMessageLanguage` (remove after 2027-01-10): each profile with the macro on and no `messageLanguage` gets the client's locale (when listed and not English), and that language's default closing where none was saved. Stamps `messageLanguageMigrated` at the saved table's root (`ns.db.sv`), outside any profile, so it runs once per account and a later pick of English sticks.
 
 ## Pitfalls & Why
 
@@ -448,12 +459,15 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - **Spelling a groupmate's key a second way**: Group Spares depends on `UnitKey` matching `CHAT_MSG_ADDON`'s sender spelling; any self-spelled lookup adds a silent failure.
 - **Deriving the locale, LibDBIcon key or prefix from `ADDON_NAME`**: wrong spelling (`Water-Dispenser`). Use `ns.LOCALE_NAME` / `ns.ADDON_MESSAGE_PREFIX`.
 - **Mixing `ADDON_TITLE` and `ADDON_SHORT_NAME`**: identical text in every locale today, so a wrong key goes unnoticed until a locale shortens one.
-- **Filling tokens with `string.gsub` replacement strings**: a `%` in the player's text breaks the fill. `FillTokens` passes functions.
+- **Filling `{items}` with a `string.gsub` replacement string**: a `%` in an item name breaks the fill. `ComposeBody` passes a function.
 - **Putting an announcement default in `Locales/`**: AceLocale loads only the client's own file, so an English client announcing in German would have no German text. Defaults live in `ns.MESSAGE_LANGUAGES`.
 - **Using the UI's "and" in the announcement**: the list goes out in the message language. Pass `ns.GetAnnouncementAndWord()` to `ns.JoinList`; the status line keeps the UI's.
-- **Overwriting `Announcements.Message` on a language change**: the player's own wording would be lost. `ns.SetMessageLanguage` swaps only a still-default text.
-- **Truncating the player's text instead of the list**: a cut can break a link or a token. `FitMacroBody` drops whole list parts; wording that can't fit one item falls back to the default, keeping what was typed.
-- **Moving `Data/Message-Languages.lua` after `Default-Settings.lua`**: the defaults table calls `ns.GetDefaultAnnouncement` at load.
+- **Overwriting `Announcements.Closing` on a language change**: the player's own wording would be lost. `ns.SetMessageLanguage` swaps only a still-default closing.
+- **Truncating the closing line instead of the list**: a cut can break a link. `FitMacroBody` drops whole list parts; a closing line that can't fit one item falls back to the default closing, keeping what was typed.
+- **Saving the list sentence, or letting the player edit it**: it carries `{items}` and comes from `ns.MESSAGE_LANGUAGES` every time; only the closing line is the player's.
+- **Moving `Data/Message-Languages.lua` after `Default-Settings.lua`**: the defaults table calls `ns.GetDefaultClosing` at load.
+- **Adding to the trade panel without `Relayout`**: the window's height is computed, not anchored, so a new row draws past the plate.
+- **Expecting the trade panel back after its close button**: it stays hidden, conjure buttons too, until the next `TRADE_SHOW`. Fill and Clear aren't reachable meanwhile.
 - **Measuring the macro body in characters**: always bytes (`#body`); ruRU is the widest. Truncate only at part boundaries.
 - **Renaming `MACRO_NAME` past 16 characters**: the client silently truncates it.
 - **Writing a setting without `ns.RefreshSettings`**: the open menu and the other copy of a feature switch keep showing the old value until something else redraws them.
@@ -463,5 +477,5 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - **Filling in the LDB object's empty `OnLeave`**: deliberate. The menu closes itself after the cursor has left both button and menu for its close delay, so the cursor can cross from one to the other.
 - **Giving the button a click outside the menu's entries**: the kit's `HandleClick` finds a click by the entry that names it, so the menu's click labels and the button's behavior stay one. Left-Click belongs to the kit (it toggles the menu).
 - **Mixing a feature's `name` and `caption`**: `name` is the menu's compact label, `caption` the "Enable …" options switch and every tooltip title.
-- **Calling a legacy global**: Forever lacks them; `C_Item`, `C_Spell`, `C_Container`, `C_AddOns` are called directly. Only stats (`ns.GetItemStats`) and tooltip text (`ns.GetTooltipLines`) resolve per client, modern first.
+- **Calling a legacy global**: Forever lacks them; `C_Item`, `C_Spell`, `C_Container`, `C_AddOns` are called directly. Item stats and tooltip text, which need a per-client fallback, are read only by Diagnostics-Kit, which resolves them itself.
 - **Translated words for game names**: never in `Locales/`, except a collection's `NameKey` (Conjured Food, a README-Notes exception). Collection labels come from `ns.COLLECTION_NAME_ITEM_ID`, conjure labels from `C_Spell.GetSpellName`, classes from `ns.GetClassName`. Language names in `ns.MESSAGE_LANGUAGES` are each in their own language, never translated.

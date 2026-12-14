@@ -107,7 +107,7 @@ local function ShowButtonTooltip(button)
 			text =
 				format(L["TRADE_CONJURE_MAKES"], itemName, ns.NameWithoutRealm(trade.Partner) or "?", trade.Level or 0)
 		end
-		GameTooltip:AddLine(GetColor("HELP") .. text .. "|r", 1, 1, 1, true)
+		GameTooltip:AddLine(GetColor("BODY") .. text .. "|r", 1, 1, 1, true)
 	end
 	GameTooltip:Show()
 end
@@ -123,7 +123,7 @@ local function PlaceHolder()
 		return false
 	end
 	local ratio = fill:GetEffectiveScale() / holder:GetEffectiveScale()
-	local x, y = left * ratio, bottom * ratio - 8
+	local x, y = left * ratio, bottom * ratio - ns.TRADE_GROUP_GAP
 	if x ~= placedX or y ~= placedY then
 		placedX, placedY = x, y
 		holder:ClearAllPoints()
@@ -134,7 +134,7 @@ end
 
 local function CreateButtons()
 	holder = CreateFrame("Frame", nil, UIParent)
-	holder:SetSize(160, 1)
+	holder:SetSize(ns.TRADE_BUTTON_WIDTH, 1)
 	holder:Hide()
 	-- Follows the trade window when another panel opening beside it shifts it; in combat it waits.
 	holder:SetScript("OnUpdate", function()
@@ -146,7 +146,7 @@ local function CreateButtons()
 	local previous
 	for _, key in ipairs(ns.BUILTIN_ORDER) do
 		local button = CreateFrame("Button", nil, holder, "SecureActionButtonTemplate, UIPanelButtonTemplate")
-		button:SetSize(160, 22)
+		button:SetSize(ns.TRADE_BUTTON_WIDTH, ns.TRADE_BUTTON_HEIGHT)
 		button:RegisterForClicks("AnyUp", "AnyDown")
 		button:SetAttribute("type", "spell")
 		button.key = key
@@ -155,7 +155,7 @@ local function CreateButtons()
 			GameTooltip:Hide()
 		end)
 		if previous then
-			button:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -2)
+			button:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -ns.TRADE_BUTTON_GAP)
 		else
 			button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 		end
@@ -205,7 +205,7 @@ function ns.RefreshConjureButtons()
 			button:SetAttribute("spell", row.SpellId)
 			button:SetText(name)
 			if last then
-				button:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -2)
+				button:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -ns.TRADE_BUTTON_GAP)
 			else
 				button:SetPoint("TOPLEFT", holder, "TOPLEFT", 0, 0)
 			end
@@ -222,7 +222,7 @@ function ns.RefreshConjureButtons()
 		HideButtons()
 		return
 	end
-	holder:SetHeight(shown * 24)
+	holder:SetHeight(shown * ns.TRADE_BUTTON_HEIGHT + (shown - 1) * ns.TRADE_BUTTON_GAP)
 	placedX, placedY = nil, nil
 	if not PlaceHolder() then
 		-- The panel was anchored this frame and has no position yet; try again next frame.
@@ -236,6 +236,8 @@ function ns.RefreshConjureButtons()
 		return
 	end
 	holder:SetFrameStrata(ns.TradeUI:GetFrameStrata())
+	-- Above the trade panel's plate, which they sit on.
+	holder:SetFrameLevel(ns.TradeUI:GetFrameLevel() + 5)
 	holder:Show()
 	ns.TradeUI:SetStatusAnchor(holder)
 end

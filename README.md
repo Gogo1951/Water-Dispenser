@@ -37,7 +37,7 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 * **One Click, Whole Raid Knows** // The `- Dispenser` macro posts what you have left to give, with clickable item links.
 * **Always the Right Channel** // Say when solo, Party, Raid, or Instance in a group, with counts straight from your bags.
-* **Say It Your Way** // Write your own message, send it in another language, or switch the macro off.
+* **Say It Your Way** // Write your own closing line, send it in another language, or switch the macro off.
 
 Sample Messages
 

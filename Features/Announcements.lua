@@ -34,11 +34,6 @@ function ns.BuildBrandedLine(message)
 	return BrandedLine(L["ADDON_TITLE"], message)
 end
 
--- Heads the blocks Features/Group-Spares.lua and Features/Item-Tooltips.lua add to other tooltips.
-function ns.BuildTooltipBrandedLine(message)
-	return BrandedLine(L["ADDON_SHORT_NAME"], message)
-end
-
 -- The chat print's full line, title // message [detail]; the options panel's Example lines show exactly this.
 function ns.BuildPrintLine(message, detail)
 	local line = ns.BuildBrandedLine(message)
@@ -131,11 +126,7 @@ function ns.BuildAnnouncementPart(label, count, includeQuantity)
 	return label
 end
 
---[[
-	From the bags: the list's parts for {items}, and how many of each collection are
-	on offer, keyed by collection, for {water} and {food}. nil when there is nothing
-	to announce.
-]]
+-- From the bags: one part per item on offer, for the list sentence. nil when there is nothing to announce.
 local function BuildAnnouncementParts()
 	if not ns.BuildAnnouncementSnapshot then
 		return nil
@@ -146,23 +137,20 @@ local function BuildAnnouncementParts()
 		return nil
 	end
 
-	local parts, counts = {}, {}
+	local parts = {}
 	for _, entry in ipairs(entries) do
 		local label = entry.Link or ("[" .. (entry.Name or "?") .. "]")
 		parts[#parts + 1] = ns.BuildAnnouncementPart(label, entry.Count, entry.IncludeQuantity)
-		if entry.Collection then
-			counts[entry.Collection] = entry.Count
-		end
 	end
-	return parts, counts
+	return parts
 end
 
 -- The options panel's Example and Too Long check measure with the same parts the macro uses.
 ns.BuildAnnouncementParts = BuildAnnouncementParts
 
 --[[
-	The sent format, "{rtN} Message // Short Name", is assembled here rather than per
-	locale: the marker leads and the Short Name trails on every client.
+	The sent format, "{rtN} List sentence. Closing line // Short Name", is assembled
+	here rather than per locale: the marker leads and the Short Name trails on every client.
 ]]
 local function AnnouncementPrefix()
 	return ns.TARGET_MARKER .. " "
@@ -172,28 +160,29 @@ local function AnnouncementSuffix()
 	return " // " .. L["ADDON_SHORT_NAME"]
 end
 
--- The player's saved wording, which never holds the marker or the sign-off.
-local function SavedText()
+-- The player's saved closing line, which never holds the marker or the sign-off. Empty lets the list end the line.
+local function SavedClosing()
 	local announcements = ns.db and ns.db.profile.Announcements
-	return announcements and announcements.Message or ""
+	return announcements and announcements.Closing or ""
 end
 
 --[[
-	Tokens are {word} placeholders, each replaced through a function, so a stray % in
-	the player's text can never break the fill. {items} is the item list, {water} and
-	{food} how many conjured water and food are on offer.
+	The list sentence in the chosen language, with `list` in place of {items}, then
+	the closing line when there is one. The list goes in through a function, so a %
+	in an item name can never break the fill. With `cut`, a period right after
+	{items} is dropped, so a cut list doesn't end up with four dots.
 ]]
-local function FillTokens(text, list, counts)
-	counts = counts or {}
-	local body = text:gsub("{items}", function()
+local function ComposeBody(closing, list, cut)
+	local lead = ns.GetAnnouncementLead()
+	if cut then
+		lead = lead:gsub("{items}%.", "{items}")
+	end
+	local body = lead:gsub("{items}", function()
 		return list
 	end)
-	body = body:gsub("{water}", function()
-		return tostring(counts.MageWater or 0)
-	end)
-	body = body:gsub("{food}", function()
-		return tostring(counts.MageFood or 0)
-	end)
+	if closing ~= "" then
+		body = body .. " " .. closing
+	end
 	return body
 end
 
@@ -201,9 +190,9 @@ local function WrapMessage(body)
 	return AnnouncementPrefix() .. body .. AnnouncementSuffix()
 end
 
--- The announcement as typed, however long, untruncated and without the channel slash.
-function ns.FillAnnouncement(text, parts, counts)
-	return WrapMessage(FillTokens(text, ns.JoinList(parts, ns.GetAnnouncementAndWord()), counts))
+-- The whole announcement, however long, untruncated and without the channel slash.
+function ns.FillAnnouncement(closing, parts)
+	return WrapMessage(ComposeBody(closing, ns.JoinList(parts, ns.GetAnnouncementAndWord())))
 end
 
 --------------------------------------------------------------------------------
@@ -213,20 +202,18 @@ end
 local TRUNCATION_SUFFIX = " ..."
 
 --[[
-	The macro line for `text`, the list cut at part boundaries until it fits:
+	The macro line with `closing`, the list cut at part boundaries until it fits:
 	SendChatMessage rejects a broken item link, and item names can contain commas.
-	nil when even one item leaves it too long, which only the player's own words can do.
-	A period right after {items} is dropped when the list is cut, so the line doesn't end up with four dots.
+	nil when even one item leaves it too long, which only the player's closing line can do.
 ]]
-local function FitMacroBody(text, parts, counts, channelSlash)
-	local full = channelSlash .. ns.FillAnnouncement(text, parts, counts)
+local function FitMacroBody(closing, parts, channelSlash)
+	local full = channelSlash .. ns.FillAnnouncement(closing, parts)
 	if #full <= MACRO_BODY_LIMIT then
 		return full, #parts, #full
 	end
-	local cutText = (text:gsub("{items}%.", "{items}"))
 	for kept = #parts - 1, 1, -1 do
 		local list = table.concat(parts, ", ", 1, kept) .. TRUNCATION_SUFFIX
-		local body = channelSlash .. WrapMessage(FillTokens(cutText, list, counts))
+		local body = channelSlash .. WrapMessage(ComposeBody(closing, list, true))
 		if #body <= MACRO_BODY_LIMIT then
 			return body, kept, #full
 		end
@@ -235,57 +222,53 @@ local function FitMacroBody(text, parts, counts, channelSlash)
 end
 
 --[[
-	Pure, so the Message Length report measures with it. text and counts default to
-	the saved wording and none. Empty text leaves the body empty; wording too long to
-	fit even with one item gives way to the default text in the chosen language, and
-	what the player typed is kept. Returns the body, the parts kept, and the
-	untruncated length in bytes.
+	Pure, so the Message Length report measures with it. closing defaults to the
+	saved closing line. A closing line too long to fit even with one item gives way
+	to the chosen language's default closing, and what the player typed is kept.
+	Returns the body, the parts kept, and the untruncated length in bytes.
 ]]
-function ns.BuildAnnouncementMacroBody(parts, channelSlash, counts, text)
-	text = text or SavedText()
-	if text == "" then
-		return "", 0, 0
-	end
-	local body, kept, fullLength = FitMacroBody(text, parts, counts, channelSlash)
+function ns.BuildAnnouncementMacroBody(parts, channelSlash, closing)
+	closing = closing or SavedClosing()
+	local body, kept, fullLength = FitMacroBody(closing, parts, channelSlash)
 	if body then
 		return body, kept, fullLength
 	end
-	body, kept = FitMacroBody(ns.GetDefaultAnnouncement(), parts, counts, channelSlash)
+	body, kept = FitMacroBody(ns.GetDefaultClosing(), parts, channelSlash)
 	return body or "", kept, fullLength
 end
 
--- True while `text` can't fit the macro even with the list cut to one item, so the default goes out instead.
-function ns.IsAnnouncementTooLong(text, parts, counts, channelSlash)
-	if not text or text == "" then
+-- True while `closing` can't fit the macro even with the list cut to one item, so the default closing goes out instead.
+function ns.IsAnnouncementTooLong(closing, parts, channelSlash)
+	if not closing or closing == "" then
 		return false
 	end
-	return FitMacroBody(text, parts or {}, counts, channelSlash or ChannelSlash()) == nil
+	return FitMacroBody(closing, parts or {}, channelSlash or ChannelSlash()) == nil
 end
 
 --[[
 	The macro's message without the channel slash or truncation, so a long list
 	previews in full: for the options panel's Example and Diagnostics. nil when
-	there is nothing to announce or the saved text is empty.
+	there is nothing to announce.
 ]]
 function ns.BuildAnnouncementMessage()
-	local parts, counts = BuildAnnouncementParts()
-	local text = SavedText()
-	if not parts or text == "" then
+	local parts = BuildAnnouncementParts()
+	if not parts then
 		return nil
 	end
-	if ns.IsAnnouncementTooLong(text, parts, counts) then
-		text = ns.GetDefaultAnnouncement()
+	local closing = SavedClosing()
+	if ns.IsAnnouncementTooLong(closing, parts) then
+		closing = ns.GetDefaultClosing()
 	end
-	return ns.FillAnnouncement(text, parts, counts)
+	return ns.FillAnnouncement(closing, parts)
 end
 
 local function BuildMacroBody()
-	local parts, counts = BuildAnnouncementParts()
+	local parts = BuildAnnouncementParts()
 	if not parts then
 		-- An empty body, so firing the macro does nothing.
 		return ""
 	end
-	return (ns.BuildAnnouncementMacroBody(parts, ChannelSlash(), counts))
+	return (ns.BuildAnnouncementMacroBody(parts, ChannelSlash()))
 end
 
 --------------------------------------------------------------------------------
@@ -380,14 +363,14 @@ function ns.SetAnnouncementsEnabled(value)
 	ns.RefreshSettings()
 end
 
--- Swaps in the new language's default only while the text still equals the old one's, so the player's own wording is never replaced.
+-- Swaps in the new language's default closing only while it still equals the old one's, so the player's own wording is never replaced.
 function ns.SetMessageLanguage(value)
 	local announcements = ns.db and ns.db.profile.Announcements
 	if not announcements then
 		return
 	end
-	if announcements.Message == ns.GetDefaultAnnouncement(ns.GetMessageLanguage()) then
-		announcements.Message = ns.GetDefaultAnnouncement(value)
+	if announcements.Closing == ns.GetDefaultClosing(ns.GetMessageLanguage()) then
+		announcements.Closing = ns.GetDefaultClosing(value)
 	end
 	ns.db.profile.messageLanguage = value
 	ns.RefreshGiveaways()

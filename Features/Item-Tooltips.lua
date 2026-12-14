@@ -59,7 +59,7 @@ local function GetCarriedBagSlot(tooltip)
 end
 
 --[[
-	The line for one item ID, or nil when it earns none. Two gates, both the fill's
+	The header for one item ID, its left and right text, or nil when it earns none. Two gates, both the fill's
 	own: the item has to be configured, and it has to be switched on for the class
 	being played -- a warlock holding conjured water is carrying something that
 	would never leave their bags, so saying it will be dispensed would be a lie.
@@ -84,17 +84,18 @@ local function BuildLine(itemId)
 		return nil
 	end
 
-	return ns.BuildTooltipBrandedLine(GetColor("TEXT") .. L["TOOLTIP_WILL_DISPENSE"] .. "|r")
+	-- The house tooltip header: the title gold on the left, the Short Name gray on the right.
+	return GetColor("TITLE") .. L["TOOLTIP_WILL_DISPENSE"] .. "|r", GetColor("MUTED") .. L["ADDON_SHORT_NAME"] .. "|r"
 end
 
--- Adds the line under a blank spacer so it reads as a footer. True when something was added.
+-- Adds the header under a blank spacer so it reads as a footer. True when something was added.
 local function AddDispenseLine(tooltip, itemId)
-	local line = BuildLine(itemId)
-	if not line then
+	local left, right = BuildLine(itemId)
+	if not left then
 		return false
 	end
 	tooltip:AddLine(" ")
-	tooltip:AddLine(line)
+	tooltip:AddDoubleLine(left, right)
 	return true
 end
 

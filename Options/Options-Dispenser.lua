@@ -48,13 +48,8 @@ local function ExampleItemKey()
 end
 
 local function MissingStackExample()
-	local key = ExampleItemKey()
-	local icon = ns.GetItemConfigIcon(key)
-	local iconTag = icon and ("|T" .. icon .. ns.ICON_COORDS .. "|t ") or ""
-	local name = ns.GetItemConfigName(key) or "?"
-	return Kit.PrintedLine(
-		ns.BuildPrintLine(L["CHAT_MISSING_STACK"], iconTag .. format(L["FORMAT_ITEM_COUNT"], name, 20))
-	)
+	local link = ns.GetItemConfigLink(ExampleItemKey())
+	return Kit.PrintedLine(ns.BuildPrintLine(format(L["TRADE_STATUS_SHORT"], 20, link)))
 end
 
 local function CombatExample()

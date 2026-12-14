@@ -185,13 +185,3 @@ ns.COLLECTION_META = {
 		Unique = true,
 	},
 }
-
---------------------------------------------------------------------------------
--- Icon Coordinates for Inline Textures
---------------------------------------------------------------------------------
-
---[[
-	Inline icon escape tail: |T<path>:w:h:xOff:yOff:srcW:srcH:left:right:top:bottom|t
-	0 height matches the line; the 4..60 of 64 quad trims Blizzard's icon border.
-]]
-ns.ICON_COORDS = ":0:0:0:0:64:64:4:60:4:60"

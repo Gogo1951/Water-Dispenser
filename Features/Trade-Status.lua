@@ -62,8 +62,9 @@ end
 
 --[[
 	"Added" plus what the player's side of the window holds, read from the window
-	itself so a stack dragged in by hand or conjured mid-trade counts too. With the
-	window empty: the trade-wide note, else the first item the fill held back.
+	itself so a stack dragged in by hand or conjured mid-trade counts too, in green,
+	or in red with the first short note. With the window empty: the trade-wide
+	note, else the first item the fill held back, in gray.
 ]]
 function ns.RefreshTradeStatus()
 	local trade = ns.State.Trade
@@ -85,7 +86,7 @@ function ns.RefreshTradeStatus()
 		end
 	end
 
-	local text
+	local text, kind
 	if #order > 0 then
 		local parts = {}
 		for _, itemId in ipairs(order) do
@@ -96,11 +97,13 @@ function ns.RefreshTradeStatus()
 		if short then
 			text = text .. " " .. short
 		end
+		kind = short and "short" or "done"
 	else
 		text = trade.Note or FirstInItemOrder(trade.HoldReasons)
+		kind = "held"
 	end
 	trade.Status = text
-	ns.TradeUI:SetStatus(text)
+	ns.TradeUI:SetStatus(text, kind)
 end
 
 function ns.ResetTradeStatus(note)
