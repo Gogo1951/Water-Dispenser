@@ -302,8 +302,8 @@ local SCOPE_COLUMNS = {
 	{ Key = "Raid", LabelKey = "OPTIONS_SCOPE_RAID" },
 }
 
-local function TableRow(order, cells, stripe)
-	return Kit.Row(order, nil, cells, stripe)
+local function TableRow(order, cells)
+	return Kit.Row(order, nil, cells)
 end
 
 --[[
@@ -527,7 +527,7 @@ local function BuildScopeTable(itemKey, maxCount)
 		for _, column in ipairs(SCOPE_COLUMNS) do
 			cells[#cells + 1] = CountCell(itemKey, column.Key, class, maxCount)
 		end
-		args["row" .. class] = TableRow(index + 7, cells, index % 2 == 0)
+		args["row" .. class] = TableRow(index + 7, cells)
 	end
 
 	--[[
