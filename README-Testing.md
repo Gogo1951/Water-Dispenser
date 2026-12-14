@@ -23,3 +23,4 @@ Water Dispenser fills the trade window with the water, food, healthstones and ot
 12. Click the `- Dispenser` macro solo and in a raid: it posts to Say or Raid.
 13. Type `/wd`, then click **Water Dispenser Options** in the mini-map menu, first out of combat and then in combat: the options open only out of combat.
 14. On WoW Forever, fight something while hovering group members and conjuring: no errors, and the tooltips come back once the fight ends.
+15. Turn off **Trade Window Panel** under `/wd`, then open a trade: the window beside it and its conjure buttons don't show, and the trade still fills. Turn it back on: the window comes back.
