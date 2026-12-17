@@ -3,10 +3,6 @@ local _, ns = ...
 local L = ns.L
 
 --------------------------------------------------------------------------------
--- Constants
---------------------------------------------------------------------------------
-
---------------------------------------------------------------------------------
 -- State
 --------------------------------------------------------------------------------
 
@@ -132,18 +128,6 @@ function ns.ClearTrade()
 	ns.RefreshTradeStatus()
 	-- Cleared slots stay locked until acknowledged; unrecorded, they read as in flight and the next pass waits.
 	wipe(placedThisTrade)
-end
-
-local function CountForScope(itemConfig, scope, class)
-	return (itemConfig[scope] and itemConfig[scope][class]) or 0
-end
-
-local function PickScope()
-	local trade = ns.State.Trade
-	if trade.Party then
-		return IsInRaid() and "Raid" or "Group"
-	end
-	return "Solo"
 end
 
 --[[
@@ -397,7 +381,7 @@ function ns.FillTrade(forced)
 	ns.ResetTradeStatus(nil)
 	local holdReasons, shortNotes = trade.HoldReasons, trade.ShortNotes
 
-	local scope = PickScope()
+	local scope = ns.GetAmountColumn(trade.Party)
 
 	-- Ahead of the items: it takes a slot of its own, and the cursor is still free.
 	OfferLockbox()
@@ -439,7 +423,7 @@ function ns.FillTrade(forced)
 			and ns.IsItemDistributableNow(itemConfig)
 			and ns.IsItemAllowedForPartner(itemConfig, trade.Guild)
 		-- Every count here is in individual items, the configured amount included.
-		local needed = canDistribute and CountForScope(itemConfig, scope, trade.Class) or 0
+		local needed = canDistribute and ns.GetItemCount(configId, itemConfig, scope, trade.Class) or 0
 
 		-- The first gate that holds an item back, for the status line when the window stays empty.
 		local name = ns.GetItemConfigName(configId) or "?"

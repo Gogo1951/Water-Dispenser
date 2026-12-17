@@ -73,6 +73,15 @@ local function CreateTradeUI()
 	status:SetWordWrap(true)
 	frame.status = status
 	frame.fillButton = fillButton
+	frame.clearButton = clearButton
+
+	-- Which amounts column the fill read and for which class, on the status's next line.
+	local amounts = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+	amounts:SetWidth(BUTTON_WIDTH)
+	amounts:SetJustifyH("LEFT")
+	amounts:SetWordWrap(true)
+	amounts:SetPoint("TOPLEFT", status, "BOTTOMLEFT", 0, 0)
+	frame.amounts = amounts
 
 	--[[
 		The foot, as the mini-map menu ends: a spacer, a thin separator, then the
@@ -101,7 +110,10 @@ local function CreateTradeUI()
 
 	local statusAnchor
 
-	-- From the body's top through Fill, then the conjure buttons when they show, then the status text, then the foot.
+	--[[
+		From the body's top through Fill, then the conjure buttons when they show,
+		then the status text and the amounts line under it, then the foot.
+	]]
 	local function Relayout()
 		local y = bodyTop + 2 * BUTTON_HEIGHT + BUTTON_GAP
 		if statusAnchor then
@@ -110,6 +122,10 @@ local function CreateTradeUI()
 		local text = status:GetText()
 		if text and text ~= "" then
 			y = y + GROUP_GAP + status:GetStringHeight()
+			local amountsText = amounts:GetText()
+			if amountsText and amountsText ~= "" then
+				y = y + amounts:GetStringHeight()
+			end
 		end
 		y = y + GROUP_GAP + SEPARATOR_SPACE / 2
 		separator:ClearAllPoints()
@@ -130,12 +146,19 @@ local function CreateTradeUI()
 	--[[
 		kind says how the fill went: "done" when everything owed went in (green),
 		"short" when something is short (red), anything else when it held back or
-		the window is empty (gray).
+		the window is empty (gray). amountsText, when given, is drawn in gray on the
+		line under it; nil clears that line.
 	]]
-	function frame:SetStatus(text, kind)
+	function frame:SetStatus(text, kind, amountsText)
 		local color = (kind == "done" and "ON") or (kind == "short" and "OFF") or "MUTED"
 		status:SetText(text and (GetColor(color) .. text .. "|r") or "")
+		amounts:SetText(amountsText and (GetColor("MUTED") .. amountsText .. "|r") or "")
 		Relayout()
+	end
+
+	-- Clear grays itself while the player's side of the trade holds nothing to clear.
+	function frame:SetClearEnabled(enabled)
+		clearButton:SetEnabled(enabled)
 	end
 
 	function frame:Attach(parent)

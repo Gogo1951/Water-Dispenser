@@ -66,6 +66,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "Раздается при обмене"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "Можно отдать"
+L["TOOLTIP_RESERVE"] = "Резерв"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -107,6 +110,14 @@ L["TRADE_STATUS_TOO_LOW"] = "У игрока %s слишком низкий ур
 L["TRADE_STATUS_CAPPED"] = "Игрок %s уже получил от вас максимум для %s."
 L["TRADE_STATUS_NONE_HELD"] = "Нечего раздать (%s)."
 L["TRADE_STATUS_CLEARED"] = "Очищено."
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "Столбец %s, строка %s."
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] =
 	"Игрок %s добавил предмет, поэтому ваши предметы убраны из обмена. Заполнить окно обмена вернет их обратно."
@@ -272,18 +283,19 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Количество"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"Выберите, сколько получает каждый класс при обмене, в зависимости от того, незнакомец это, участник вашей группы или рейда. Считается в отдельных предметах, а не в стопках. Ноль означает, что этот предмет им никогда не достанется."
+	"Выберите, сколько получает каждый класс при обмене, в зависимости от того, незнакомец это, участник вашей группы, рейда или поля боя. Ноль означает, что этот предмет им никогда не достанется."
 L["OPTIONS_ITEM_EVERYONE"] = "Все"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"Задает это количество сразу для всех классов, когда вы нажимаете Enter или кнопку Применить, и остается пустым, когда классы ниже не совпадают."
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "Применить"
+	"Задает это количество сразу для всех классов, когда вы нажимаете Enter или галочку, и остается пустым, когда классы ниже не совпадают."
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] =
 	"Это больше, чем вы можете дать этого предмета. Максимум %d."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "Введите количество предметов."
-L["OPTIONS_ITEM_SETTINGS"] = "Настройки предмета"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "Когда выдавать"
+L["OPTIONS_ITEM_WHO"] = "Кто получает"
+L["OPTIONS_ITEM_SHOWN"] = "Подсказка и макрос"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "Выдавать"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -325,6 +337,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] =
 L["OPTIONS_SCOPE_SOLO"] = "Незнакомцы"
 L["OPTIONS_SCOPE_GROUP"] = "Группа"
 L["OPTIONS_SCOPE_RAID"] = "Рейд"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "Поле боя"
 
 L["OPTIONS_ADD_ITEM"] = "Добавить предмет"
 L["OPTIONS_ADD_DESC"] =
@@ -344,7 +358,7 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "Включить макрос анонса"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'Поддерживает персональный макрос "- Dispenser" в актуальном состоянии в соответствии с вашими текущими раздаваемыми предметами и удаляет макрос, когда вы это отключаете.'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 	"Нечего анонсировать. Настройте предметы, пополните сумки или уменьшите резерв в разделе Включить резерв."
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.

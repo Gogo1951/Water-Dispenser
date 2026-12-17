@@ -64,6 +64,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "Se reparte en comercios"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "Para dar"
+L["TOOLTIP_RESERVE"] = "Reserva"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -104,6 +107,14 @@ L["TRADE_STATUS_TOO_LOW"] = "%s tiene un nivel demasiado bajo para %s."
 L["TRADE_STATUS_CAPPED"] = "%s ya ha alcanzado tu máximo por jugador de %s."
 L["TRADE_STATUS_NONE_HELD"] = "No tienes %s para dar."
 L["TRADE_STATUS_CLEARED"] = "Vaciado."
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "Columna %s, fila %s."
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] =
 	"%s añadió un objeto, así que tus objetos se retiraron. Llenar ventana de comercio los vuelve a poner."
@@ -263,17 +274,18 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Cantidades"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"Elige cuántos recibe cada clase al comerciar con ella, según si es un desconocido, está en tu grupo o en tu banda. Se cuentan objetos individuales, no pilas. Cero significa que nunca recibirán este objeto."
+	"Elige cuántos recibe cada clase al comerciar con ella, según si es un desconocido, está en tu grupo, en tu banda o en un campo de batalla. Cero significa que nunca recibirán este objeto."
 L["OPTIONS_ITEM_EVERYONE"] = "Todos"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"Fija esta cantidad para todas las clases a la vez cuando pulsas Intro o haces clic en Aplicar, y aparece en blanco cuando las clases de abajo no coinciden."
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "Aplicar"
+	"Fija esta cantidad para todas las clases a la vez cuando pulsas Intro o haces clic en la marca de verificación, y aparece en blanco cuando las clases de abajo no coinciden."
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] = "Eso es más de lo que puedes dar de este objeto. El máximo es %d."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "Introduce un número de objetos."
-L["OPTIONS_ITEM_SETTINGS"] = "Ajustes del objeto"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "Cuándo repartir"
+L["OPTIONS_ITEM_WHO"] = "Quién lo recibe"
+L["OPTIONS_ITEM_SHOWN"] = "Descripción y macro"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "Repartir"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -292,7 +304,7 @@ L["OPTIONS_ITEM_GUILDIES_ONLY_NO_GUILD"] = "No estás en ninguna hermandad, así
 L["OPTIONS_ITEM_FACTOR_LEVEL"] = "Tener en cuenta el nivel requerido del objeto"
 L["OPTIONS_ITEM_FACTOR_LEVEL_DESC"] =
 	"Omite este objeto cuando tu compañero de comercio está por debajo del nivel requerido del objeto."
-L["OPTIONS_ITEM_RESERVE"] = "Activar reservas"
+L["OPTIONS_ITEM_RESERVE"] = "Activar reserva"
 L["OPTIONS_ITEM_RESERVE_DESC"] =
 	"Guarda al menos esta cantidad en tus bolsas. Solo lo que exceda ese número se dispensa, se muestra en tu descripción de jugador o aparece en la macro de anuncio."
 L["OPTIONS_ITEM_PLAYER_CAP"] = "Activar máximo por jugador"
@@ -311,6 +323,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] = "¿Eliminar este objeto de tus objetos dispen
 L["OPTIONS_SCOPE_SOLO"] = "Desconocidos"
 L["OPTIONS_SCOPE_GROUP"] = "Grupo"
 L["OPTIONS_SCOPE_RAID"] = "Banda"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "Campo de batalla"
 
 L["OPTIONS_ADD_ITEM"] = "Añadir objeto"
 L["OPTIONS_ADD_DESC"] =
@@ -330,9 +344,9 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "Activar macro de anuncio"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'Mantiene actualizada una macro específica del personaje llamada "- Dispenser" con tus objetos dispensados actuales, y elimina la macro cuando lo desactivas.'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
-	"Nada que anunciar. Configura objetos, repón tus bolsas o baja una reserva en Activar reservas."
+	"Nada que anunciar. Configura objetos, repón tus bolsas o baja una reserva en Activar reserva."
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Nada que anunciar mientras Activar dispensado esté desactivado. Actívalo en Water Dispenser > Dispensar."

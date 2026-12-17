@@ -10,7 +10,7 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 * **Open Trade, Already Filled** // The right water, food, or healthstone for their class lands in the window the moment a trade opens.
 * **Right Rank for Their Level** // A level 38 hunter gets Mineral Water they can actually drink, not your top rank.
-* **Hand Out Anything** // Add any tradable item, from Hourglass Sand to potions, with its own amounts for strangers, party, and raid.
+* **Hand Out Anything** // Add any tradable item, from Hourglass Sand to potions, with its own amounts for strangers, party, raid, and battlegrounds.
 * **Your Stash Stays Yours** // Set a reserve so you never trade away your own last stack.
 * **Safety First** // Only trades the items you've set up, and never touches your bags in combat.
 
@@ -28,7 +28,7 @@ Effortless mage and warlock consumable distribution. Auto-fill trade windows wit
 
 * **See What Your Group Can Give** // Hover a groupmate running Water Dispenser to see exactly what they have to hand out.
 * **Healthstone Ranks at a Glance** // A warlock's tooltip shows their Improved Healthstone rank, so the raid knows whose stones heal most.
-* **Spot Your Giveaways** // Items you hand out are marked in your own bags.
+* **Spot Your Giveaways** // Items you hand out are marked in your own bags, with how many are left to give.
 * **Share Only If You Want** // Keep your stock to yourself and still see what your group has.
 
 ### Announcements
@@ -59,7 +59,7 @@ Sample Messages
 | ------------------------------------- | ----------------------- |
 | Left-Click, or rest your cursor on it | Opens the mini-map menu |
 
-The menu turns Dispense on or off, lists what you have left to give, and holds the switches for the macro and tooltips.
+The menu turns Dispense on or off, lists what you have left to give, and holds the switches for the macro, tooltips, and trade window panel.
 
 ### Good to Know
 

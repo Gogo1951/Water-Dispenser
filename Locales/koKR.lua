@@ -65,6 +65,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "거래 시 나눠 줌"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "줄 수량"
+L["TOOLTIP_RESERVE"] = "예비 수량"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -105,6 +108,14 @@ L["TRADE_STATUS_TOO_LOW"] = "%s님은 %s을(를) 받기에 레벨이 너무 낮�
 L["TRADE_STATUS_CAPPED"] = "%s님은 이미 %s의 플레이어당 최대량을 받았습니다."
 L["TRADE_STATUS_NONE_HELD"] = "나눠 줄 %s이(가) 없습니다."
 L["TRADE_STATUS_CLEARED"] = "비웠습니다."
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "%s 열, %s 행."
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] =
 	"%s님이 아이템을 올려서 내 아이템이 다시 빠졌습니다. 거래 창 채우기를 누르면 다시 올립니다."
@@ -263,17 +274,18 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
 
 L["OPTIONS_ITEM_AMOUNTS"] = "수량"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"거래 상대가 모르는 사람인지, 파티원인지, 공격대원인지에 따라 각 직업이 얼마나 받을지 정하세요. 묶음이 아니라 개수로 셉니다. 0이면 이 아이템을 절대 주지 않습니다."
+	"거래 상대가 모르는 사람인지, 파티원인지, 공격대원인지, 전장에 있는지에 따라 각 직업이 얼마나 받을지 정하세요. 0이면 이 아이템을 절대 주지 않습니다."
 L["OPTIONS_ITEM_EVERYONE"] = "전체"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"Enter를 누르거나 적용을 클릭하면 이 수량을 모든 직업에 한 번에 적용하며, 아래 직업들의 값이 서로 다르면 빈칸으로 표시됩니다."
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "적용"
+	"Enter를 누르거나 체크 표시를 클릭하면 이 수량을 모든 직업에 한 번에 적용하며, 아래 직업들의 값이 서로 다르면 빈칸으로 표시됩니다."
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] = "이 아이템으로 줄 수 있는 양보다 많습니다. 최대 %d개입니다."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "아이템 개수를 입력하세요."
-L["OPTIONS_ITEM_SETTINGS"] = "아이템 설정"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "분배 시점"
+L["OPTIONS_ITEM_WHO"] = "받는 대상"
+L["OPTIONS_ITEM_SHOWN"] = "툴팁 및 매크로"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "분배 범위"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -312,6 +324,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] = "분배 아이템에서 이 아이템을 제�
 L["OPTIONS_SCOPE_SOLO"] = "모르는 사람"
 L["OPTIONS_SCOPE_GROUP"] = "파티"
 L["OPTIONS_SCOPE_RAID"] = "공격대"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "전장"
 
 L["OPTIONS_ADD_ITEM"] = "아이템 추가"
 L["OPTIONS_ADD_DESC"] =
@@ -331,7 +345,7 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "알림 매크로 사용"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'"- Dispenser"라는 캐릭터 전용 매크로를 현재 분배 아이템에 맞게 항상 최신화하며, 이 옵션을 끄면 매크로를 삭제합니다.'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 	"알릴 내용이 없습니다. 아이템을 설정하거나, 가방을 채우거나, 예비 수량 사용에서 값을 낮추세요."
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.

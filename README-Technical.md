@@ -24,8 +24,8 @@ Water-Dispenser/
 ├── Water-Dispenser_Camelot.toc        WoW Forever
 ├── Water-Dispenser_Mists.toc          MoP Classic; untested in game
 ├── Data/
-│   ├── Flavor.lua                     ns.FLAVOR from the TOC, ns.IS_DISCOVERY, ns.DATA_FOLDER
-│   ├── Data.lua                       Locale init, identity constants, registry names, palette, classes, collection meta
+│   ├── Flavor.lua                     ns.FLAVOR from the TOC, ns.EXPANSION, ns.IS_DISCOVERY, ns.DATA_FOLDER
+│   ├── Data.lua                       Locale init, identity constants, registry names, palette, the flavor's class list, collection meta
 │   ├── Message-Languages.lua          ns.MESSAGE_LANGUAGES: every announcement language's name, list sentence, default closing line and "and" word
 │   ├── Default-Settings.lua           ns.DATABASE_DEFAULTS, profile scope only
 │   ├── Vanilla/
@@ -45,7 +45,7 @@ Water-Dispenser/
 ├── Diagnostics/                       Diagnostics-Kit.lua is the shared kit; Manifests.lua is this add-on's part
 ├── Features/
 │   ├── Core.lua                       ns.State, version, the event dispatcher, AceDB setup, other-client prune, migration, login sequence
-│   ├── Utilities.lua                  Combat and hidden-value guards, colors, reverse-lookups, amount readers, item gates, chat-print item links and class-colored names, ns.JoinList
+│   ├── Utilities.lua                  Combat and hidden-value guards, colors, reverse-lookups, amount readers and amount columns (Battleground fill), item gates, chat-print item links and class-colored names, ns.JoinList
 │   ├── Announcements.lua              Branded print lines, group-channel resolver, the "- Dispenser" macro (list sentence plus closing line)
 │   ├── Inventory-Scanner.lua          Bag scan and cache, rank pickers, the macro and tooltip snapshots
 │   ├── Bag-Moves.lua                  The only bag writes: merge, split, stow, and the post-trade restack
@@ -53,10 +53,10 @@ Water-Dispenser/
 │   ├── Trade-Status.lua               The trade panel's status line
 │   ├── Stack-Shaping.lua              ns.ShapeStack, its move ceilings, bounce check and settle window
 │   ├── Dispenser.lua                  The fill, lockbox for rogues, step-aside, mid-trade conjure placement, trade events, ns.SetDispense
-│   ├── Trade-UI.lua                   The window beside the trade window: title, Clear and Fill, status line, Options foot; ns.TRADE_BUTTON_* sizes
+│   ├── Trade-UI.lua                   The window beside the trade window: title, Clear and Fill, status and amounts lines, Options foot; ns.TRADE_BUTTON_* sizes
 │   ├── Conjure-Buttons.lua            Secure conjure buttons under Fill, ranked for the partner
 │   ├── Group-Spares.lua               Addon-message broadcast of the offer, and the unit-tooltip block
-│   ├── Item-Tooltips.lua              The bag-item tooltip line
+│   ├── Item-Tooltips.lua              The bag-item tooltip block: header, To Give, Reserve
 │   ├── Menu-Kit.lua                   Shared Common-Core kit: the menu renderer, copied unchanged
 │   ├── Minimap-Menu.lua               What the mini-map menu holds: Dispense block, Dispense Report, More Features, Options
 │   └── Minimap-Button.lua             LDB launcher handing hover and clicks to the menu; ns:ApplyMinimapButton
@@ -80,12 +80,12 @@ Water-Dispenser/
 │   └── zhTW.lua
 ├── Options/
 │   ├── Options-Kit.lua                Shared Common-Core kit: helpers, grid, registration, ns.RefreshSettings, ns:OpenOptionsPanel
-│   ├── Options-Utilities.lua          Kit strings, ns.FEATURES, the Apply number-box widget, count parse/validate
+│   ├── Options-Utilities.lua          Kit strings, ns.FEATURES, count parse/validate
 │   ├── Options-General.lua            Root panel; Features section built from ns.FEATURES
 │   ├── Options-Dispenser.lua          Dispense switch and its sub-toggles, Combat section
 │   ├── Options-Dispensed-Items.lua    Item tree: per-class grid, amounts, gates, Add an Item
 │   ├── Options-Announcements.lua      Macro switch, message composer (language, text, tokens, Reset), Example
-│   ├── Options-Group-Spares.lua       Inventory Tooltips panel (Group-Spares.lua and Item-Tooltips.lua)
+│   ├── Options-Group-Spares.lua       Inventory Tooltips panel (Group-Spares.lua and Item-Tooltips.lua) and its two tooltip Examples
 │   ├── Options-Profiles.lua           Stock AceDBOptions-3.0 table
 │   ├── Options-Feedback-Support.lua
 │   └── Options.lua                    Panel registration, /wd
@@ -109,6 +109,7 @@ TOC blocks: `Includes → Locales → Data → Features → Diagnostics → Opti
 
 - `Locales` before `Data`: `Data/Data.lua` calls `GetLocale` on `ns.LOCALE_NAME`.
 - `Data/Flavor.lua` first in Data: the Vanilla and Discovery data files both load on the Vanilla TOC and each returns early on `ns.IS_DISCOVERY`, so exactly one builds the tables.
+- `Data/Data.lua` appends the later classes (`LATER_CLASSES`: Death Knight from Wrath, Monk from Mists) to `ns.CLASSES` at file scope by `ns.EXPANSION` (`Flavor.lua`); `Data/Default-Settings.lua` reads that list at file scope (`IN_FLAVOR`) to drop amounts for classes the flavor lacks.
 - `Data/Message-Languages.lua` after the flavor folder (File Group Order) and before `Data/Default-Settings.lua`, which calls `ns.GetDefaultClosing` at file scope for the `Announcements.Closing` default.
 - Flavor folder before `Features/Utilities.lua`, which builds `ns.ITEM_TO_COLLECTION`, `ns.ITEM_RANK`, `ns.ITEM_LEVEL`, `ns.SPELL_TO_COLLECTION`, `ns.SPELL_TO_ITEMS` and `ns.COLLECTION_NAME_ITEM_ID` at file scope. `Features/Conjure-Buttons.lua` builds its `RANKS` lists from those at file scope too.
 - `Features/Menu-Kit.lua` after `Utilities.lua`, then `Minimap-Menu.lua` (calls `Kit.SetText` and `Kit.CreateMenu` at file scope), then `Minimap-Button.lua`.
@@ -190,7 +191,8 @@ The trade side panel needs no combat handling: plain insecure buttons parented t
 **2. Resolve** (per configured item, `pairs(ns.db.profile.Items)`)
 
 - Gates: `ns.IsItemActiveForPlayer` (player-class filter), `ns.IsItemDistributableNow` (`Distribute`, about where the player is), `ns.IsItemAllowedForPartner` (`GuildiesOnly`, against `ns.State.Trade.Guild` read at `TRADE_SHOW`). Only the class filter feeds `activeForPlayer`, which drives the `CHAT_NONE_ACTIVE_FOR_CLASS` hint.
-- Target: the item's count for the partner's class in the scope `PickScope` picks (`Solo` unless the partner is grouped with the player, then `Raid` or `Group` by `IsInRaid()`), minus what is already in the window.
+- Target: the item's count for the partner's class in the column `ns.GetAmountColumn` picks (`Battleground` whenever the player is in one, whoever the partner is, by `ns.IsInBattleground`, which an arena doesn't count as; otherwise `Solo` unless the partner is grouped with the player, then `Raid` or `Group` by `IsInRaid()`), read through `ns.GetItemCount`, minus what is already in the window. The partner's scope toggle (`DispenseSolo` / `DispenseGroup` / `DispenseRaid`) still goes by the group alone, so a battleground has no toggle of its own.
+- `Battleground` is the one column an older profile lacks. `ns.FillBattlegroundCounts` writes it once from `Raid`, capped at one stack (`ns.GetItemStackSize`, any cached rank of a collection, 1 for a `Unique` one), and keeps it from then on; until the stack size is known, `ns.GetItemCount` reads `Raid` and writes nothing. An edit in the column fills it first from `Raid` alone (`force`), so the other classes keep what the page showed. A new item starts it at zero like the rest, and the defaults carry none, so a new profile fills it the same way.
 - Session cap clamps the target (`ns.GetItemSessionCap` minus `ns.GivenThisSession` minus what's in the window).
 - Built-in collections: `ns.UsableRankEntries(key, partnerLevel)` gives every held rank the partner can use, best first (cascade), else the single lowest rank held. The partner-level cap is intrinsic; `FactorLevel` doesn't apply and is hidden on their pages.
 - The reserve (`ns.GetItemReserve`) guards only `ns.BestRankItemId(key, nil)`, the player's top rank; lower ranks are pure giveaway.
@@ -253,12 +255,13 @@ Group Spares caches its composed offer (`cachedOffer`); see Group Spares.
 
 - `Features/Trade-UI.lua`: a window on Menu-Kit's plate (`Kit.AddPlate`, `Kit.AddWindowHeader`, `Kit.AddWindowRow`), parented to `UIParent`, anchored to the right of `TradeFrame` with its strata. Never re-parented into `TradeFrame`. Attached in `OnTradeShow` only when the `TradeWindowPanel` setting is on and `ns.HasItemsForPlayer()`; Dispense off still shows it, since Fill is then the manual path.
 - **Trade Window Panel switch**: `TradeWindowPanel` (profile, default on) is a feature switch in `ns.FEATURES` (`Options/Options-Utilities.lua`), so it shows on the General panel and in More Features. Its `apply` calls `ns.SetTradeWindowPanel` (`Dispenser.lua`): off calls `Detach` even mid-trade, on re-attaches beside an open trade with items to give; both refresh the conjure buttons. The automatic fill runs either way.
-- Top to bottom: the title (`ADDON_TITLE` alone, a README-Notes exception), Clear (`ns.ClearTrade`), Fill (`ns.FillTrade(true)`), the conjure buttons when they show, the status line, then a separator and an Options row that opens the options panel (the menu's foot, a README-Notes exception).
-- Its height follows what it holds: `Relayout` (from `SetStatusAnchor` and `SetStatus`) re-measures Fill, the conjure holder (`statusAnchor`), the status text and the foot. The panel is insecure, so it resizes freely in combat.
+- Top to bottom: the title (`ADDON_TITLE` alone, a README-Notes exception), Clear (`ns.ClearTrade`), Fill (`ns.FillTrade(true)`), the conjure buttons when they show, the status line, the amounts line under it, then a separator and an Options row that opens the options panel (the menu's foot, a README-Notes exception).
+- Clear grays itself while the player's side of the window holds nothing: `ns.RefreshTradeStatus` calls `SetClearEnabled` on every repaint.
+- Its height follows what it holds: `Relayout` (from `SetStatusAnchor` and `SetStatus`) re-measures Fill, the conjure holder (`statusAnchor`), the status text, the amounts line when it has text, and the foot. The panel is insecure, so it resizes freely in combat.
 - The close button calls `Detach` and `ns.RefreshConjureButtons`: panel and conjure buttons stay hidden until the next `TRADE_SHOW`; the trade itself stays open.
 - `ns.TRADE_BUTTON_WIDTH`, `ns.TRADE_BUTTON_HEIGHT`, `ns.TRADE_BUTTON_GAP` and `ns.TRADE_GROUP_GAP` size and space Clear, Fill and the conjure buttons alike.
 - `ns.ClearTrade` wipes `placedThisTrade`, so the next pass reads the still-locked cleared slots as in flight and waits.
-- **Status line** (`ns.RefreshTradeStatus`, `Trade-Status.lua`): never chat. With items in the window, `TRADE_STATUS_ADDED` over the window's own slots plus the first short note. Empty, `ns.State.Trade.Note` (trade-wide reason, set by `ns.ResetTradeStatus`) else the first `HoldReasons` entry. "First" walks `ns.BUILTIN_ORDER` then sorted user keys, never `pairs()` order. Repaints at the end of each fill pass, on Clear, on a step-aside, on `TRADE_PLAYER_ITEM_CHANGED`, and when a pending name arrives. `SetStatus(text, kind)` colors it: `"done"` green (`ON`), `"short"` red (`OFF`), anything else gray (`MUTED`).
+- **Status line** (`ns.RefreshTradeStatus`, `Trade-Status.lua`): never chat. With items in the window, `TRADE_STATUS_ADDED` over the window's own slots plus the first short note. Empty, `ns.State.Trade.Note` (trade-wide reason, set by `ns.ResetTradeStatus`) else the first `HoldReasons` entry. "First" walks `ns.BUILTIN_ORDER` then sorted user keys, never `pairs()` order. Repaints at the end of each fill pass, on Clear, on a step-aside, on `TRADE_PLAYER_ITEM_CHANGED`, and when a pending name arrives. `SetStatus(text, kind, amountsText)` colors it: `"done"` green (`ON`), `"short"` red (`OFF`), anything else gray (`MUTED`). With items in the window, `amountsText` (`TRADE_STATUS_AMOUNTS`) names the amounts column the fill read (`ns.GetAmountColumn`, its heading via `AMOUNT_COLUMN_KEYS`) and the partner's class, in gray on the next line; otherwise nil clears it.
 - **Conjure buttons** (`Conjure-Buttons.lua`): one `SecureActionButtonTemplate` per built-in collection the player knows a spell for.
     - `ns.GetConjureSpell(key, partnerLevel)`: best known rank whose item the partner can use; a `Unique` collection skips a tier already carried; else the lowest known rank (second return `true`). The choice goes to `ns.conjureChoices` for the tooltip and the report.
     - `spell` attribute is the spell ID; the label is `C_Spell.GetSpellName`, and an unloaded name hides that button.
@@ -315,10 +318,13 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
 - **Healthstone row**: before Wrath, a stone made at 0, 1 or 2 points of Improved Healthstone is a different unique item, so a raid coordinates on the rank. A warlock always gets a talent row (rank = highest of `ns.HEALTHSTONE_TALENT_SPELLS` known, locale-independent), named by `C_Spell.GetSpellName`, with carried healthstones folded into it. The count preference travels with the talent (`TalentShowQuantity`), since a warlock with no stone sends no item.
 - **Hook path**: `GameTooltip:HasScript("OnTooltipSetUnit")` picks it. Era and TBC Anniversary hook the script (TBC ships `TooltipDataProcessor`, but its `GameTooltip` never passes through it). Forever has no such script (hooking it throws and kills the rest of login) and uses a Unit post-call gated to `GameTooltip`. Recorded in `ns.unitTooltipPath`.
 - Header: the house tooltip header, a double line with `TOOLTIP_OPEN_TRADE` gold (`TITLE`) on the left and `ADDON_SHORT_NAME` gray (`MUTED`) on the right; rows sit under it indented by `ROW_INDENT` and keep item quality color.
+- The block's rows come from `ns.BuildOpenTradeTooltipRows`, which the unit tooltip and the Inventory Tooltips panel's Example (`ns.BuildOwnOpenTradeRows`, the player's own offer) share, so the two can't drift apart.
 
 ### Bag Item Tooltips
 
-- `Features/Item-Tooltips.lua` adds one header under a blank spacer, the same house header as Group Spares (`TOOLTIP_WILL_DISPENSE` gold left, `ADDON_SHORT_NAME` gray right), when the item has a config key (`ns.GetItemConfigKey`) and is active for the player's class, gated on `Dispense` and `ShowBagTooltips`.
+- `Features/Item-Tooltips.lua` adds one block under a blank spacer, when the item has a config key (`ns.GetItemConfigKey`) and is active for the player's class, gated on `Dispense` and `ShowBagTooltips`: the same house header as Group Spares (`TOOLTIP_WILL_DISPENSE` gold left, `ADDON_SHORT_NAME` gray right), a `TOOLTIP_TO_GIVE` row (carried count less the reserve), and a `TOOLTIP_RESERVE` row when the reserve is above zero.
+- The reserve follows the fill's rule (`ReserveFor`): always for a user item, but for a collection only on the top rank carried (`IsTopRankCarried` reads the bags), since the reserve guards only that rank.
+- `ns.BuildBagTooltipRows` is the same builder, shared with the Inventory Tooltips panel's Example (`BagExampleRows` picks the top carried rank of the first built-in that earns a block).
 - Path picked by `GameTooltip:HasScript("OnTooltipSetItem")`. Era/TBC: `hooksecurefunc(GameTooltip, "SetBagItem")`, bag-scoped by its own arguments with `ns.LAST_BAG_INDEX`, so it survives replacement bag add-ons. Forever: an Item post-call gated by `GetCarriedBagSlot`. Recorded in `ns.bagTooltipPath`.
 - Hooking the setter, not `OnTooltipSetItem`, keeps the line when a tooltip add-on clears and refills. Installed one frame after `PLAYER_LOGIN` so it wraps everyone else's hooks and lands last; it re-`Show()`s the tooltip after adding.
 
@@ -356,20 +362,24 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
 - Built on Options-Kit (`ns.OptionsKit`): helpers, the grid (`Kit.ROW_WIDTH`; `Kit.TREE_*` for the tree pane), `Kit.RegisterPanel`, `ns:OpenOptionsPanel(key)` routed by the category ID captured at registration, never by display name. `Options.lua` registers in tree order from `ns.RegisterOptionsPanels` at `PLAYER_LOGIN` (Profiles needs `ns.db`) and stores `ns.optionsFrames` (`main`, `categoryID`) for Diagnostic Tools. Diagnostic Tools registers `ns.BuildDiagnosticsOptions` as a builder, so its tabs come and go with the enable toggle.
 - Feature switches: `Kit.FeatureSwitch(setting, order)` builds a toggle from its `ns.FEATURES` record, so the copy atop a feature's own panel and the General panel's copy (`Kit.FeatureSwitches`) share caption, tooltip and setter. The setter calls the record's `apply`, then `ns.RefreshSettings`, which repaints the other copy and the menu.
 - **Dispensed Items** (`Options-Dispensed-Items.lua`), the one `childGroups = "tree"` panel, rebuilt on every repaint:
-    - One flat page per item: built-ins in `ns.BUILTIN_ORDER`, user items by name, Add an Item last. `TreeSpacer` adds the vertical gap AceGUI lacks. `Kit.PrepareTree` reopens on `ns.DispensedItemsHome`.
+    - One flat page per item: built-ins in `ns.BUILTIN_ORDER`, user items by name, Add an Item last, no spacer rows. `Kit.PrepareTree` reopens on `ns.DispensedItemsHome`.
+    - Tree rows (32 tall, 18 when the list is too long to fit) come from `Kit.PrepareTree`; the add-on adds nothing of its own.
+    - Each item page runs Amounts (the grid, Reserve, Maximum per Player), When to Dispense (Distribute, the class picker three to a row), Who Gets It (Guildies Only, Factor in the Item's Required Level), Tooltip & Macro (Include Quantity), then Remove Item.
     - Arg keys must be strings: user items are `item_<id>` (`EncodeItemKey` / decode).
     - Rows in the tree pane use `PANEL_ROW_WIDTH` (`Kit.TREE_ROW_WIDTH`), not `Kit.ROW_WIDTH`. The pane is narrower, and an overflowing row wraps and strands its caption. A caption/control pair stays flat args, never an inline group, whose narrower content would wrap it.
-    - The grid is fixed-width cells inside one `inline` group per row. Each cell closes over its scope and class, because inside the group the info path ends at the group's key; `info[1]` is still the item key.
+    - The grid is fixed-width cells inside one `inline` group per row: three 0.45 amount columns, a 0.6 Battleground column (its one-word heading can't wrap, and in game it was cut off at 0.5), and the class column taking the rest of `PANEL_ROW_WIDTH`. Each column's width is on its `SCOPE_COLUMNS` entry. The headings ask for the small font, which didn't show smaller in game. Each cell closes over its scope and class, because inside the group the info path ends at the group's key; `info[1]` is still the item key.
     - Amounts are free-typed item counts: `ns.OptionsParseCount` rounds and clamps to `NUMBER_MAX`; `ns.OptionsValidateCount` rejects non-numbers and enforces 1 for a `Unique` collection's grid and Everyone row.
     - The Everyone row writes all classes in each box's own `set`. AceConfigDialog commits an `input` only on Enter, so a gather-on-click button would see uncommitted boxes.
-    - `AmountRow` builds both Reserve and Maximum per Player; the box grays rather than hides so rows don't reflow.
+    - `AmountRow` builds both Reserve and Maximum per Player; the box hides while its toggle is off, and since it sits on the toggle's own row nothing below reflows.
+    - `BuildItemPanel` calls `ns.FillBattlegroundCounts` on every build, so opening an older item's page writes its Battleground column once the stack size is known.
     - Distribute's `set` refreshes giveaways; Guildies Only's doesn't (it never changes what's advertised).
     - The Distribute dropdown and the Add an Item picker carry an explicit `sorting`; AceGUI would otherwise sort numeric-looking keys numerically.
     - With `Dispense` off every page leads with `OPTIONS_ITEMS_DISPENSE_OFF` (`Kit.StatusLine`); `ns.SetDispense` repaints when it flips.
     - After add or remove: `ns.RefreshSettings` then `AceConfigDialog:SelectGroup` (new item's page, or `addItem`).
 - **Announcements** (`Options-Announcements.lua`): the switch, Send Messages In (`ns.SetMessageLanguage`), the Closing Line row (`Kit.LabelRow` with an `input`), the Too Long warning under the box (`WarningRow`, `ns.IsAnnouncementTooLong` with the bags and channel now), Reset (writes `ns.GetDefaultClosing()`), and the Example, hidden only with the switch off. The box trims on `set`, then refreshes giveaways.
-- `ns.NUMBER_BOX_WIDGET_TYPE` (`Options-Utilities.lua`) wraps the stock EditBox to relabel its button "Apply". It's its own registered type, guarded, never a library patch.
+- Every amount box is the kit's number field (`Kit.NUMBER_BOX_WIDGET` at `Kit.NUMBER_WIDTH`). In the grid each sits at the left of its column, a blank cell filling the column out to its heading's width.
 - The Dispense panel's Example lines pass `ns.BuildPrintLine`, so they show the exact chat print.
+- **Inventory Tooltips** (`Options-Group-Spares.lua`): an Example under each tooltip switch, drawn from the tooltips' own builders (`ns.BuildOwnOpenTradeRows`, `ns.BuildBagTooltipRows`) and joined by `JoinRows`; each hides with its switch off or when the player has nothing that would show.
 
 ### Identity Constants
 
@@ -377,7 +387,7 @@ Conjured items land as small partial stacks, and shaping can't invent items, so 
 - `ADDON_NAME` (the vararg) still keys `C_AddOns.GetAddOnMetadata` (version, flavor) and `ns.OPTIONS_REGISTRY`.
 - `Locales/*.lua` repeat the literal (they load before `Data.lua`).
 - `ns.ADDON_MESSAGE_PREFIX` shares the spelling but is a separate constant, read by Group Spares' send and receive paths and the event log's `CHAT_MSG_ADDON` gate.
-- `ADDON_TITLE` (prints, panel titles) and `ADDON_SHORT_NAME` (sent macro, tooltip blocks) are separate locale keys.
+- `ADDON_TITLE` (panel titles, the menu header, the trade panel's title, the LDB label) and `ADDON_SHORT_NAME` (prints through `ns.BuildBrandedLine`, the sent macro, tooltip blocks) are separate locale keys.
 
 ### Diagnostic Tools
 
@@ -388,7 +398,8 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - Reports read through copy-returning getters (`ns.GetFillState`, `ns.GetTradeGates`, `ns.GetShapingState`, `ns.GetConjureButtonsState`, `ns.GetRestackState`, `ns.GetAnnouncementState`, `ns.GetGroupSparesState`) and never change state. They never call `ns.ScanInventory` (it moves `fillBaseline`): Trade & Fill walks the bags itself, and the Announcement report builds its would-be body only with no trade open. Trade & Fill's lockbox scan tooltip has a name of its own (`LOCKBOX_SCAN_TOOLTIP_NAME`), since each scan reads its lines by global name.
 - Display Context is the add-on's own (`BuildDisplayContextReport`) and reads the menu through `ns.Menu`, `ns.IsMenuShown`, `ns.FEATURES` and `ns.optionsFrames`, so renaming any of them blanks its lines.
 - Message Length (`BuildMessageLengthReport`) builds the longest macro the saved closing line and this client's item names allow, through `ns.BuildAnnouncementMacroBody`, then the default closing when the two differ, and writes no macro.
-- Trade & Fill flags a panel hidden mid-trade while an item is on: closed with its close button, or nothing was on at `TRADE_SHOW` (the panel attaches only then).
+- Trade & Fill flags a panel hidden mid-trade while `TradeWindowPanel` and an item are on: closed with its close button, or nothing was on at `TRADE_SHOW` (the panel attaches only then). It also lists the `TradeWindowPanel` switch, whether Clear is enabled, and the amounts column.
+- Trade & Fill reads amounts through its own `ReadItemCount`, never `ns.GetItemCount`, which writes an older item's Battleground column into the profile; `BattlegroundColumnState` says whether that column is stored yet.
 - `ns.DIAGNOSTIC_SPELLS`, `ns.DIAGNOSTIC_NAME_LOOKUPS`, `ns.DIAGNOSTIC_DATA_SOURCES`: built from the data by path, so no ID lives in the diagnostics files. `ns.COLLECTIONS` rows are read by position (`RowField`).
 - Event log: `ns.DIAGNOSTIC_EVENT_EXCLUDE` drops `BAG_UPDATE`; the fill writes its own trail through `ns:LogEventNow` (`BAG_UPDATE`, `PLACE`, `SHAPE`, `FILL`, `SPLIT`), each only while logging. `ns.DIAGNOSTIC_MESSAGE_EVENTS` keeps a `GET_ITEM_INFO_RECEIVED` the Dispensed Items tree (`ns.IsItemNamePending`) or the status line (`ns.IsTradeStatusNamePending`) is waiting on, and a `UNIT_SPELLCAST_SUCCEEDED` for a conjure spell; `ns.DIAGNOSTIC_GATED_EVENTS` keeps a `CHAT_MSG_ADDON` only on `ns.ADDON_MESSAGE_PREFIX`.
 - `ns.diagnostics` is in-memory, so the panel starts off every login.
@@ -400,6 +411,9 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - **New setting**: its key in `ns.DATABASE_DEFAULTS.profile`, its options row, its label and `desc` in every locale. It also needs `ns.RefreshGiveaways()` in `set` if it changes what's on offer or what the macro says. A hand-written `set` ends with `ns.RefreshSettings()`.
 - **New feature switch**: a record in `ns.FEATURES` (order there is order on the General panel and in More Features); its `FEATURE_*` name key plus caption and `desc` keys in every locale; `Kit.FeatureSwitch(setting, order)` atop its own panel. The General panel, the menu and the Display Context count pick it up from the list.
 - **New per-item field**: each built-in block under `Items` in `Data/Default-Settings.lua`, *and* the literal the Add an Item button writes in `Options/Options-Dispensed-Items.lua`; readers tolerate nil (older user items). A field that changes amounts calls `ns.ResetSessionLedger(key)`.
+- **New amounts column**: `SCOPE_COLUMNS` in `Options-Dispensed-Items.lua` (and the Add an Item literal), `ns.GetAmountColumn` in `Features/Utilities.lua`, `AMOUNT_COLUMN_KEYS` in `Trade-Status.lua`, an `OPTIONS_SCOPE_*` key in every locale, and `ReadItemCount` in `Manifests.lua` if it needs a fallback like Battleground's.
+- **New class (a later expansion's)**: `LATER_CLASSES` in `Data/Data.lua`, `ns.CLASS_COLORS`, `CountsFor`'s argument list and its `IN_FLAVOR` gate plus every column comment in `Data/Default-Settings.lua`.
+- **Tooltip block shape**: the builder only (`ns.BuildOpenTradeTooltipRows` in `Group-Spares.lua`, `BuildRows` in `Item-Tooltips.lua`); the Inventory Tooltips panel's Examples follow.
 - **New `Distribute` mode**: `ns.DISTRIBUTE_MODES`, `ns.IsItemDistributableNow`, and an `OPTIONS_ITEM_DISTRIBUTE_<MODE>` key (looked up by composed name).
 - **New message language**: a row in `ns.MESSAGE_LANGUAGES` (`Data/Message-Languages.lua`) in the master locale order: its `lead` holding `{items}`, its `closing`, its `andWord`.
 - **Announcement format**: `AnnouncementPrefix` / `AnnouncementSuffix` / `ComposeBody` / `WrapMessage` / `FitMacroBody` in `Announcements.lua`; the Announcement and Message Length reports in `Manifests.lua`.
@@ -415,6 +429,7 @@ Diagnostics-Kit (Style Guide → DIAGNOSTIC TOOLS) is the runner, panel, Event L
 - `ns:ApplyProfile` (on `OnProfileChanged` / `OnProfileReset` / `OnProfileCopied`) re-stamps collection meta, refreshes giveaways and conjure buttons, re-points LibDBIcon at the new `minimap` table through `ns:ApplyMinimapButton` (LibDBIcon keeps the table it was registered with), then `ns.RefreshSettings` repaints every panel and the open menu.
 - **No default-list seeding.** The three built-ins are AceDB table defaults, physically copied into the profile when first read. `ns.RefreshCollectionMeta` reads each (re-stamping `NoRemove`), which is what puts them in `FillTrade`'s `pairs()` walk; don't make that a lazy metatable. User items get no AceDB defaults. Nothing refills on empty.
 - `Items` is keyed by collection name (built-ins) or numeric item ID (user items). No name or icon is stored.
+- Each item's amounts are four per-class tables, `Solo`, `Group`, `Raid` and `Battleground`. Only classes in this flavor's `ns.CLASSES` get a default amount. `Battleground` is never in the defaults: it is written into the profile by `ns.FillBattlegroundCounts` (see Main Pipeline), lazily and untagged, and kept from then on.
 - `PlayerClasses` stores an unchecked class as explicit `false`; a missing key would be re-supplied from the built-in default.
 - `Distribute` strings are saved format; every read goes through `ns.NormalizeDistribute`, which folds retired `"Group"` / `"Raid"` (or anything unknown) to `"Always"` without rewriting the file.
 - `messageLanguage` is a locale code, read through `ns.GetMessageLanguage`; `Announcements.Closing` is the player's closing line, its default the English one. The list sentence is never saved.
@@ -438,6 +453,11 @@ Both run in `SetupDatabase` (`Features/Core.lua`) on the raw saved table, before
 - **Reading `Distribute` raw**: retired values match nothing. Use `ns.NormalizeDistribute` / `ns.IsItemDistributableNow`.
 - **Changing the offer without dropping `cachedOffer`**: the player's own tooltip goes stale. Route through `ns.RefreshGiveaways`.
 - **Reading an amount field directly**: a disabled reserve or cap would apply. Use `ns.GetItemReserve` / `ns.GetItemSessionCap`.
+- **Reading a per-class count as `itemConfig[column][class]`**: an older item has no `Battleground` table, so a battleground trade would give nothing. Use `ns.GetItemCount`.
+- **Calling `ns.GetItemCount` or `ns.FillBattlegroundCounts` from a report**: both can write the saved profile. Diagnostics reads through `ReadItemCount` instead.
+- **Treating an arena as a battleground**: `ns.IsInBattleground` checks the `"pvp"` instance type only; an arena trade reads `Solo`, `Group` or `Raid` like anywhere else.
+- **Adding a class amount to the defaults without the `IN_FLAVOR` gate**: every profile on an older flavor would store an amount for a class it can't make, and the grid would show it.
+- **Building a tooltip Example by hand**: it drifts from the real tooltip. The Inventory Tooltips panel's Examples call the tooltips' own builders.
 - **Re-gating the collection rank cap on `FactorLevel`**: the cap is intrinsic for built-ins; `FactorLevel` is for single-rank user items.
 - **Counting in stacks**: every number in config and the fill is individual items.
 - **Reading the cursor's count, or placing straight from a split**: `GetCursorInfo` never gives the amount and the source slot hasn't updated by the next line. Portion into a bag; the next scan says what landed.
@@ -459,7 +479,7 @@ Both run in `SetupDatabase` (`Features/Core.lua`) on the raw saved table, before
 - **Hooking `OnTooltipSetUnit` / `OnTooltipSetItem` on Forever**: the script doesn't exist and the hook throws, killing the rest of login. Test `HasScript`, never `TooltipDataProcessor`'s presence (TBC ships it but `GameTooltip` ignores it).
 - **Spelling a groupmate's key a second way**: Group Spares depends on `UnitKey` matching `CHAT_MSG_ADDON`'s sender spelling; any self-spelled lookup adds a silent failure.
 - **Deriving the locale, LibDBIcon key or prefix from `ADDON_NAME`**: wrong spelling (`Water-Dispenser`). Use `ns.LOCALE_NAME` / `ns.ADDON_MESSAGE_PREFIX`.
-- **Mixing `ADDON_TITLE` and `ADDON_SHORT_NAME`**: identical text in every locale today, so a wrong key goes unnoticed until a locale shortens one.
+- **Mixing `ADDON_TITLE` and `ADDON_SHORT_NAME`**: identical text in every locale today, so a wrong key goes unnoticed until a locale shortens one. Prints lead with the Short Name (`ns.BuildBrandedLine`).
 - **Filling `{items}` with a `string.gsub` replacement string**: a `%` in an item name breaks the fill. `ComposeBody` passes a function.
 - **Putting an announcement default in `Locales/`**: AceLocale loads only the client's own file, so an English client announcing in German would have no German text. Defaults live in `ns.MESSAGE_LANGUAGES`.
 - **Using the UI's "and" in the announcement**: the list goes out in the message language. Pass `ns.GetAnnouncementAndWord()` to `ns.JoinList`; the status line keeps the UI's.

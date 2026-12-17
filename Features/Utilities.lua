@@ -128,6 +128,97 @@ function ns.GetItemSessionCap(itemConfig)
 end
 
 --------------------------------------------------------------------------------
+-- Amount Columns
+--------------------------------------------------------------------------------
+
+-- Battlegrounds only: an arena is "arena", and a battleground counts here whoever the partner is.
+function ns.IsInBattleground()
+	local inInstance, instanceType = IsInInstance()
+	return (inInstance and instanceType == "pvp") and true or false
+end
+
+-- Which column of an item's amounts this trade reads: Solo, Group, Raid or Battleground.
+function ns.GetAmountColumn(partnerInGroup)
+	if ns.IsInBattleground() then
+		return "Battleground"
+	end
+	if partnerInGroup then
+		return IsInRaid() and "Raid" or "Group"
+	end
+	return "Solo"
+end
+
+local function CachedStackSize(itemId)
+	return (select(8, C_Item.GetItemInfo(itemId)))
+end
+
+--[[
+	How many of an item fit in one stack, or nil while the client hasn't loaded it.
+	A collection's ranks are read from whichever one is cached, which is any the
+	player carries; a unique item is always 1.
+]]
+function ns.GetItemStackSize(key)
+	local meta = ns.COLLECTION_META[key]
+	if meta and meta.Unique then
+		return 1
+	end
+	if type(key) == "number" then
+		local stack = CachedStackSize(key)
+		if not stack then
+			C_Item.RequestLoadItemDataByID(key)
+		end
+		return stack
+	end
+	for itemId, collection in pairs(ns.ITEM_TO_COLLECTION) do
+		if collection == key then
+			local stack = CachedStackSize(itemId)
+			if stack then
+				return stack
+			end
+		end
+	end
+	local nameItemId = ns.COLLECTION_NAME_ITEM_ID[key]
+	if nameItemId then
+		C_Item.RequestLoadItemDataByID(nameItemId)
+	end
+	return nil
+end
+
+--[[
+	An item set up before the Battleground column existed has none stored. It starts
+	at one stack, or the Raid amount when that is less, written once the stack size is
+	known and kept from then on. force writes it even before then, from the Raid
+	amounts alone, for an edit that needs a column to write into.
+]]
+function ns.FillBattlegroundCounts(key, itemConfig, force)
+	if not itemConfig or itemConfig.Battleground ~= nil then
+		return
+	end
+	local stack = ns.GetItemStackSize(key)
+	if not stack and not force then
+		return
+	end
+	local counts = {}
+	for _, class in ipairs(ns.CLASSES) do
+		local raid = tonumber(itemConfig.Raid and itemConfig.Raid[class]) or 0
+		counts[class] = stack and math.min(raid, stack) or raid
+	end
+	itemConfig.Battleground = counts
+end
+
+-- The amount one class gets from one column. The Battleground column reads Raid until its own can be filled.
+function ns.GetItemCount(key, itemConfig, column, class)
+	if column == "Battleground" then
+		ns.FillBattlegroundCounts(key, itemConfig)
+		if itemConfig and itemConfig.Battleground == nil then
+			column = "Raid"
+		end
+	end
+	local counts = itemConfig and itemConfig[column]
+	return (counts and counts[class]) or 0
+end
+
+--------------------------------------------------------------------------------
 -- Giveaway Refresh
 --------------------------------------------------------------------------------
 

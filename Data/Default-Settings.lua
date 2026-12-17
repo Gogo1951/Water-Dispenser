@@ -11,9 +11,19 @@ local _, ns = ...
 	no hand-merge.
 ]]
 
--- Positional helper that keeps the per-class default tables readable below. Every number is individual items, not stacks.
-local function CountsFor(warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid)
-	return {
+-- The classes this flavor has (ns.CLASSES), so a profile never stores an amount for one it can't make.
+local IN_FLAVOR = {}
+for _, class in ipairs(ns.CLASSES) do
+	IN_FLAVOR[class] = true
+end
+
+--[[
+	Positional helper that keeps the per-class default tables readable below. Every
+	number is individual items, not stacks. The Death Knight and Monk amounts are
+	kept only on flavors that have the class.
+]]
+local function CountsFor(warrior, paladin, hunter, rogue, priest, shaman, mage, warlock, druid, deathknight, monk)
+	local counts = {
 		WARRIOR = warrior,
 		PALADIN = paladin,
 		HUNTER = hunter,
@@ -24,6 +34,13 @@ local function CountsFor(warrior, paladin, hunter, rogue, priest, shaman, mage, 
 		WARLOCK = warlock,
 		DRUID = druid,
 	}
+	if IN_FLAVOR.DEATHKNIGHT then
+		counts.DEATHKNIGHT = deathknight
+	end
+	if IN_FLAVOR.MONK then
+		counts.MONK = monk
+	end
+	return counts
 end
 
 ns.DATABASE_DEFAULTS = {
@@ -73,10 +90,10 @@ ns.DATABASE_DEFAULTS = {
 				IncludeQuantity = true,
 				PlayerClasses = { MAGE = true },
 				-- Mana classes get water; warriors and rogues are served by MageFood. A conjured stack is 20, so these are the old one-stack and two-stack defaults.
-				--	   war pal hun rog pri sha mag wlk dru
-				Solo = CountsFor(0, 20, 20, 0, 20, 20, 0, 20, 20),
-				Group = CountsFor(0, 20, 20, 0, 20, 20, 0, 20, 20),
-				Raid = CountsFor(0, 40, 40, 0, 40, 40, 0, 40, 40),
+				--	   war pal hun rog pri sha mag wlk dru dk mnk
+				Solo = CountsFor(0, 20, 20, 0, 20, 20, 0, 20, 20, 0, 20),
+				Group = CountsFor(0, 20, 20, 0, 20, 20, 0, 20, 20, 0, 20),
+				Raid = CountsFor(0, 40, 40, 0, 40, 40, 0, 40, 40, 0, 40),
 			},
 			MageFood = {
 				NoRemove = true,
@@ -90,10 +107,10 @@ ns.DATABASE_DEFAULTS = {
 				IncludeQuantity = true,
 				PlayerClasses = { MAGE = true },
 				-- Every class except mages (who conjure their own). A conjured stack is 20, so one stack each and two in a raid.
-				--	   war pal hun rog pri sha mag wlk dru
-				Solo = CountsFor(20, 20, 20, 20, 20, 20, 0, 20, 20),
-				Group = CountsFor(20, 20, 20, 20, 20, 20, 0, 20, 20),
-				Raid = CountsFor(40, 40, 40, 40, 40, 40, 0, 40, 40),
+				--	   war pal hun rog pri sha mag wlk dru dk mnk
+				Solo = CountsFor(20, 20, 20, 20, 20, 20, 0, 20, 20, 20, 20),
+				Group = CountsFor(20, 20, 20, 20, 20, 20, 0, 20, 20, 20, 20),
+				Raid = CountsFor(40, 40, 40, 40, 40, 40, 0, 40, 40, 40, 40),
 			},
 			WarlockHealthstone = {
 				NoRemove = true,
@@ -107,9 +124,10 @@ ns.DATABASE_DEFAULTS = {
 				KeepAtLeast = 0,
 				SessionCapEnabled = false,
 				SessionCap = 2,
-				Solo = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1),
-				Group = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1),
-				Raid = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1),
+				--	   war pal hun rog pri sha mag wlk dru dk mnk
+				Solo = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1),
+				Group = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1),
+				Raid = CountsFor(1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1),
 			},
 		},
 	},
