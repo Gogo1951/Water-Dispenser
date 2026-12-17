@@ -2,8 +2,6 @@ local _, ns = ...
 
 local L = ns.L
 
-local AceGUI = LibStub("AceGUI-3.0")
-
 --------------------------------------------------------------------------------
 -- Options Kit
 --------------------------------------------------------------------------------
@@ -84,35 +82,6 @@ ns.FEATURES = {
 --------------------------------------------------------------------------------
 -- Number Entry
 --------------------------------------------------------------------------------
-
---[[
-	AceGUI's EditBox grows a small accept button once you start typing, labeled
-	with Blizzard's OKAY. "Okay" says nothing about what it will do, so the button
-	says Apply.
-
-	Registered as our own widget type rather than patched into the library: AceGUI
-	is an external, re-fetched at package time, so an edit there would not survive
-	a build -- and the label is Blizzard's global string, which is not ours to
-	change for every other add-on in the client.
-
-	Building on AceGUI.WidgetRegistry's EditBox constructor rather than
-	AceGUI:Create("EditBox") keeps the widget out of the EditBox pool: it is created
-	fresh, and only ever recycled under this type. Guarded throughout, so a future
-	AceGUI that renames its internals costs the label and nothing else.
-]]
-ns.NUMBER_BOX_WIDGET_TYPE = ns.LOCALE_NAME .. "_NumberBox"
-if AceGUI and AceGUI.WidgetRegistry and AceGUI.WidgetRegistry.EditBox then
-	AceGUI:RegisterWidgetType(ns.NUMBER_BOX_WIDGET_TYPE, function()
-		local widget = AceGUI.WidgetRegistry.EditBox()
-		widget.type = ns.NUMBER_BOX_WIDGET_TYPE
-		if widget.button then
-			widget.button:SetText(L["OPTIONS_ITEM_APPLY"])
-			-- "Apply" is wider than "Okay"; the stock 40 clips it. 48: past 32, a multiple of 16.
-			widget.button:SetWidth(48)
-		end
-		return widget
-	end, 1)
-end
 
 --[[
 	Every amount on the Dispensed Items panel is a free-typed count of individual

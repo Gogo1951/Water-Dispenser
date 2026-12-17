@@ -65,6 +65,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "Beim Handeln ausgegeben"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "Abzugeben"
+L["TOOLTIP_RESERVE"] = "Reserve"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -105,6 +108,14 @@ L["TRADE_STATUS_TOO_LOW"] = "%s hat eine zu niedrige Stufe für %s."
 L["TRADE_STATUS_CAPPED"] = "%s hat dein Maximum pro Spieler an %s erreicht."
 L["TRADE_STATUS_NONE_HELD"] = "Du hast keinen Vorrat an %s zum Abgeben."
 L["TRADE_STATUS_CLEARED"] = "Geleert."
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "Spalte %s, Zeile %s."
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] =
 	"%s hat einen Gegenstand hinzugefügt, daher wurden deine Gegenstände wieder herausgenommen. Handelsfenster füllen legt sie zurück."
@@ -263,17 +274,18 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Mengen"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"Wähle, wie viele jede Klasse beim Handel erhält, je nachdem, ob sie fremd, in deiner Gruppe oder in deinem Schlachtzug ist. Gezählt werden einzelne Gegenstände, keine Stapel. Null bedeutet, dass sie diesen Gegenstand nie erhalten."
+	"Wähle, wie viele jede Klasse beim Handel erhält, je nachdem, ob sie fremd, in deiner Gruppe, in deinem Schlachtzug oder auf einem Schlachtfeld ist. Null bedeutet, dass sie diesen Gegenstand nie erhalten."
 L["OPTIONS_ITEM_EVERYONE"] = "Alle"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"Setzt diese Menge für alle Klassen auf einmal, wenn du die Eingabetaste drückst oder auf Übernehmen klickst, und bleibt leer, wenn die Klassen unten nicht alle übereinstimmen."
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "Übernehmen"
+	"Setzt diese Menge für alle Klassen auf einmal, wenn du die Eingabetaste drückst oder auf das Häkchen klickst, und bleibt leer, wenn die Klassen unten nicht alle übereinstimmen."
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] = "Das ist mehr, als du von diesem Gegenstand geben kannst. Das Maximum ist %d."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "Gib eine Anzahl von Gegenständen ein."
-L["OPTIONS_ITEM_SETTINGS"] = "Gegenstandseinstellungen"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "Wann verteilen"
+L["OPTIONS_ITEM_WHO"] = "Wer es bekommt"
+L["OPTIONS_ITEM_SHOWN"] = "Tooltip & Makro"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "Verteilen"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -293,7 +305,7 @@ L["OPTIONS_ITEM_GUILDIES_ONLY_NO_GUILD"] = "Du bist in keiner Gilde, also gibt d
 L["OPTIONS_ITEM_FACTOR_LEVEL"] = "Stufenanforderung des Gegenstands berücksichtigen"
 L["OPTIONS_ITEM_FACTOR_LEVEL_DESC"] =
 	"Überspringt diesen Gegenstand, wenn dein Handelspartner unter der benötigten Stufe des Gegenstands liegt."
-L["OPTIONS_ITEM_RESERVE"] = "Reserven aktivieren"
+L["OPTIONS_ITEM_RESERVE"] = "Reserve aktivieren"
 L["OPTIONS_ITEM_RESERVE_DESC"] =
 	"Behält mindestens diese Menge in deinen Taschen. Nur was darüber hinausgeht, wird ausgegeben, in deinem Spieler-Tooltip gezeigt oder im Ankündigungs-Makro aufgeführt."
 L["OPTIONS_ITEM_PLAYER_CAP"] = "Maximum pro Spieler aktivieren"
@@ -312,6 +324,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] = "Diesen Gegenstand aus deinen ausgegebenen Ge
 L["OPTIONS_SCOPE_SOLO"] = "Fremde"
 L["OPTIONS_SCOPE_GROUP"] = "Gruppe"
 L["OPTIONS_SCOPE_RAID"] = "Schlachtzug"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "Schlachtfeld"
 
 L["OPTIONS_ADD_ITEM"] = "Gegenstand hinzufügen"
 L["OPTIONS_ADD_DESC"] =
@@ -331,9 +345,9 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "Ankündigungs-Makro aktivieren"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'Hält ein charakterspezifisches Makro namens "- Dispenser" mit deinen aktuellen ausgegebenen Gegenständen auf dem neuesten Stand und löscht das Makro, wenn du dies deaktivierst.'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
-	"Nichts anzukündigen. Richte Gegenstände ein, fülle deine Taschen auf oder senke eine Reserve unter Reserven aktivieren."
+	"Nichts anzukündigen. Richte Gegenstände ein, fülle deine Taschen auf oder senke eine Reserve unter Reserve aktivieren."
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Nichts anzukündigen, solange Ausgabe aktivieren ausgeschaltet ist. Schalte es unter Water Dispenser > Ausgabe ein."

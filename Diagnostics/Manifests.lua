@@ -591,11 +591,18 @@ local function AppendSettings(lines, trade)
 	)
 	local hasItems = ns.HasItemsForPlayer()
 	local panelShown = ns.TradeUI and ns.TradeUI:IsShown()
+	-- The panel needs both: its own switch, and an item on for this class.
+	lines[#lines + 1] = "Trade Window Panel switch: TradeWindowPanel=" .. tostring(db.TradeWindowPanel)
 	lines[#lines + 1] = "An item is on for this class (the trade panel shows): " .. YesNo(hasItems)
 	lines[#lines + 1] = "Trade panel shown: " .. YesNo(panelShown)
 	-- The panel attaches only at TRADE_SHOW, and its close button hides it, with the conjure buttons, until the next trade.
-	if trade.Active and hasItems and not panelShown then
+	if trade.Active and db.TradeWindowPanel and hasItems and not panelShown then
 		lines[#lines + 1] = "  hidden mid-trade: closed with its close button, or no item was on when the trade opened"
+	end
+	-- Clear grays itself while the player's side of the window holds nothing.
+	local clearButton = ns.TradeUI and ns.TradeUI.clearButton
+	if clearButton then
+		lines[#lines + 1] = "Clear button enabled: " .. YesNo(clearButton:IsEnabled())
 	end
 end
 
@@ -624,7 +631,7 @@ local function AppendTrade(lines, trade)
 	if not liveLevel or liveLevel <= 0 then
 		lines[#lines + 1] = "  Partner level unknown: the fill uses your level + 10"
 	end
-	lines[#lines + 1] = "Scope: " .. PickScope(trade)
+	lines[#lines + 1] = "Scope: " .. PickScope(trade) .. ", amount column " .. ns.GetAmountColumn(trade.Party)
 	-- The trade-wide reason (automatic fill off, the window just cleared) the status line shows when the window is empty.
 	lines[#lines + 1] = "Trade-wide note: " .. Plain(trade.Note or "none")
 	lines[#lines + 1] = "Status line: " .. Plain(trade.Status)
@@ -779,13 +786,40 @@ local function AppendLockbox(lines, trade)
 		.. (#found > 0 and table.concat(found, "; ") or "none")
 end
 
+--[[
+	ns.GetItemCount's answer without its write: that call fills an older item's
+	Battleground column into the saved profile, which a report never does. An
+	unstored column reads Raid capped at one stack once the stack size is known,
+	as the fill would write it, else Raid alone.
+]]
+local function ReadItemCount(key, itemConfig, column, class)
+	if column == "Battleground" and itemConfig.Battleground == nil then
+		local raid = tonumber(itemConfig.Raid and itemConfig.Raid[class]) or 0
+		local stack = ns.GetItemStackSize(key)
+		return stack and math.min(raid, stack) or raid
+	end
+	local counts = itemConfig[column]
+	return (counts and counts[class]) or 0
+end
+
+local function BattlegroundColumnState(key, itemConfig)
+	if itemConfig.Battleground ~= nil then
+		return "stored"
+	end
+	local stack = ns.GetItemStackSize(key)
+	if stack then
+		return string.format("not stored yet, the next battleground trade writes Raid capped at %d", stack)
+	end
+	return "not stored yet, reads Raid until the item's stack size loads"
+end
+
 local function AppendItems(lines, trade)
 	local items = ns.db and ns.db.profile.Items
 	if not items then
 		return
 	end
-	local scope = PickScope(trade)
-	lines[#lines + 1] = "Configured items:"
+	local scope = ns.GetAmountColumn(trade.Active and trade.Party)
+	lines[#lines + 1] = "Configured items (amounts from the " .. scope .. " column):"
 	for _, key in ipairs(ConfiguredKeys()) do
 		local itemConfig = items[key]
 		lines[#lines + 1] = string.format(
@@ -801,15 +835,16 @@ local function AppendItems(lines, trade)
 		)
 		local counts = {}
 		for _, class in ipairs(ns.CLASSES) do
-			counts[#counts + 1] = class .. "=" .. tostring((itemConfig[scope] or {})[class] or 0)
+			counts[#counts + 1] = class .. "=" .. tostring(ReadItemCount(key, itemConfig, scope, class))
 		end
 		lines[#lines + 1] = string.format("    %s counts: %s", scope, table.concat(counts, " "))
+		lines[#lines + 1] = "    Battleground column: " .. BattlegroundColumnState(key, itemConfig)
 		if trade.Active then
 			lines[#lines + 1] = string.format(
 				"    for this partner: allowed=%s, count for %s=%s",
 				YesNo(ns.IsItemAllowedForPartner(itemConfig, trade.Guild)),
 				tostring(trade.Class),
-				tostring((itemConfig[scope] or {})[trade.Class] or 0)
+				tostring(ReadItemCount(key, itemConfig, scope, trade.Class))
 			)
 			local cap = ns.GetItemSessionCap(itemConfig)
 			if cap and trade.Partner then

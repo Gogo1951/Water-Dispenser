@@ -15,8 +15,8 @@ local GetColor = ns.GetColor
 --[[
 	The add-on's one branded line: |cff[INFO]Name|r |cff[SEPARATOR]//|r
 	|cff[TEXT]Message|r, so prints and tooltip blocks can never brand the add-on
-	differently, and a locale body stays the body alone. Prints lead with the Full
-	Name; a block added to another tooltip leads with the Short Name.
+	differently, and a locale body stays the body alone. Prints and a block added
+	to another tooltip both lead with the Short Name.
 ]]
 local function BrandedLine(name, message)
 	return GetColor("INFO")
@@ -31,7 +31,7 @@ local function BrandedLine(name, message)
 end
 
 function ns.BuildBrandedLine(message)
-	return BrandedLine(L["ADDON_TITLE"], message)
+	return BrandedLine(L["ADDON_SHORT_NAME"], message)
 end
 
 -- The chat print's full line, title // message [detail]; the options panel's Example lines show exactly this.

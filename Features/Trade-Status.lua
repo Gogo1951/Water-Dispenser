@@ -60,10 +60,19 @@ local function StatusItemName(itemId)
 	return format(L["LOADING_ITEM"], itemId)
 end
 
+-- Each amounts column's heading on the Dispensed Items pages, named on the line under the status.
+local AMOUNT_COLUMN_KEYS = {
+	Solo = "OPTIONS_SCOPE_SOLO",
+	Group = "OPTIONS_SCOPE_GROUP",
+	Raid = "OPTIONS_SCOPE_RAID",
+	Battleground = "OPTIONS_SCOPE_BATTLEGROUND",
+}
+
 --[[
 	"Added" plus what the player's side of the window holds, read from the window
 	itself so a stack dragged in by hand or conjured mid-trade counts too, in green,
-	or in red with the first short note. With the window empty: the trade-wide
+	or in red with the first short note, with a gray line under it naming the
+	amounts column and the partner's class. With the window empty: the trade-wide
 	note, else the first item the fill held back, in gray.
 ]]
 function ns.RefreshTradeStatus()
@@ -86,7 +95,7 @@ function ns.RefreshTradeStatus()
 		end
 	end
 
-	local text, kind
+	local text, kind, amountsText
 	if #order > 0 then
 		local parts = {}
 		for _, itemId in ipairs(order) do
@@ -98,12 +107,18 @@ function ns.RefreshTradeStatus()
 			text = text .. " " .. short
 		end
 		kind = short and "short" or "done"
+		local className = trade.Class and ns.GetClassName(trade.Class)
+		if className then
+			local column = ns.GetAmountColumn(trade.Party)
+			amountsText = format(L["TRADE_STATUS_AMOUNTS"], L[AMOUNT_COLUMN_KEYS[column]], className)
+		end
 	else
 		text = trade.Note or FirstInItemOrder(trade.HoldReasons)
 		kind = "held"
 	end
 	trade.Status = text
-	ns.TradeUI:SetStatus(text, kind)
+	ns.TradeUI:SetStatus(text, kind, amountsText)
+	ns.TradeUI:SetClearEnabled(#order > 0)
 end
 
 function ns.ResetTradeStatus(note)

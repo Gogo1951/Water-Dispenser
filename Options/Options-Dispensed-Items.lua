@@ -109,7 +109,7 @@ local function AllClassesEnabled()
 	return classes
 end
 
--- Fresh per-class count table, all zero. One per scope, never shared, or all three scopes would write to one table.
+-- Fresh per-class count table, all zero. One per scope, never shared, or every scope would write to one table.
 local function ZeroCounts()
 	local counts = {}
 	for _, class in ipairs(ns.CLASSES) do
@@ -290,20 +290,41 @@ local PANEL_CONTROL_WIDTH = Kit.TREE_CONTROL_WIDTH
 	pinning each row in its own unnamed inline group. Laid out flat the cells would
 	pack onto whatever space is left on the line and the columns would drift apart.
 
-	The four cells total PANEL_ROW_WIDTH, the pane's row rather than the add-on's.
+	The cells total PANEL_ROW_WIDTH, the pane's row rather than the add-on's. Each
+	amount column is as wide as its heading needs, and its box (the kit's number
+	field, Kit.NUMBER_WIDTH) sits at the column's left under the
+	heading, a blank cell filling the rest. The class column takes what's left.
+	Battleground's column is wider than the rest:
+	its heading is one long word that can't wrap, and in game it was cut off at
+	0.5 and at 0.45. The headings ask for a size smaller font (HEADING_FONT_SIZE),
+	which didn't show smaller in game, so the width is what makes it fit.
 ]]
-local TABLE_SCOPE_WIDTH = 0.55
-local TABLE_CLASS_WIDTH = PANEL_ROW_WIDTH - 3 * TABLE_SCOPE_WIDTH
+local TABLE_SCOPE_WIDTH = 0.45
+local TABLE_WIDE_SCOPE_WIDTH = 0.6
+local TABLE_INPUT_WIDTH = Kit.NUMBER_WIDTH
+local HEADING_FONT_SIZE = "small"
 
 -- Column order, left to right. Key is the scope's saved-variable field.
 local SCOPE_COLUMNS = {
-	{ Key = "Solo", LabelKey = "OPTIONS_SCOPE_SOLO" },
-	{ Key = "Group", LabelKey = "OPTIONS_SCOPE_GROUP" },
-	{ Key = "Raid", LabelKey = "OPTIONS_SCOPE_RAID" },
+	{ Key = "Solo", LabelKey = "OPTIONS_SCOPE_SOLO", Width = TABLE_SCOPE_WIDTH },
+	{ Key = "Group", LabelKey = "OPTIONS_SCOPE_GROUP", Width = TABLE_SCOPE_WIDTH },
+	{ Key = "Raid", LabelKey = "OPTIONS_SCOPE_RAID", Width = TABLE_SCOPE_WIDTH },
+	{ Key = "Battleground", LabelKey = "OPTIONS_SCOPE_BATTLEGROUND", Width = TABLE_WIDE_SCOPE_WIDTH },
 }
+
+local TABLE_CLASS_WIDTH = PANEL_ROW_WIDTH
+for _, column in ipairs(SCOPE_COLUMNS) do
+	TABLE_CLASS_WIDTH = TABLE_CLASS_WIDTH - column.Width
+end
 
 local function TableRow(order, cells)
 	return Kit.Row(order, nil, cells)
+end
+
+-- Adds a column's box and the blank cell after it that fills the column out to its heading's width.
+local function AddColumnCell(cells, column, cell)
+	cells[#cells + 1] = cell
+	cells[#cells + 1] = Kit.Label(" ", nil, column.Width - TABLE_INPUT_WIDTH)
 end
 
 --[[
@@ -315,19 +336,22 @@ local function CountCell(itemKey, scopeKey, class, maxCount)
 	return {
 		type = "input",
 		name = "",
-		dialogControl = ns.NUMBER_BOX_WIDGET_TYPE,
-		width = TABLE_SCOPE_WIDTH,
+		dialogControl = Kit.NUMBER_BOX_WIDGET,
+		width = TABLE_INPUT_WIDTH,
 		validate = function(_, value)
 			return ns.OptionsValidateCount(value, maxCount)
 		end,
 		get = function()
-			local config = ns.db.profile.Items[itemKey]
-			return tostring((config and config[scopeKey] and config[scopeKey][class]) or 0)
+			return tostring(ns.GetItemCount(itemKey, ns.db.profile.Items[itemKey], scopeKey, class))
 		end,
 		set = function(_, value)
 			local config = ns.db.profile.Items[itemKey]
 			if not config then
 				return
+			end
+			-- An unfilled Battleground column is made whole first, so editing one class keeps the others as shown.
+			if scopeKey == "Battleground" then
+				ns.FillBattlegroundCounts(itemKey, config, true)
 			end
 			config[scopeKey] = config[scopeKey] or {}
 			config[scopeKey][class] = ns.OptionsParseCount(value, maxCount) or 0
@@ -343,10 +367,10 @@ end
 	drift apart, and the amount survives being switched off and comes back as the
 	player left it.
 
-	The number box is grayed rather than hidden when its toggle is off: hiding it
-	would reflow every row below it each time a toggle is clicked.
+	The number box hides while its toggle is off. It sits on the toggle's own row,
+	so hiding it moves nothing below it.
 ]]
-local AMOUNT_VALUE_WIDTH = 0.6
+local AMOUNT_VALUE_WIDTH = TABLE_INPUT_WIDTH
 local AMOUNT_TOGGLE_WIDTH = PANEL_ROW_WIDTH - AMOUNT_VALUE_WIDTH
 
 local function AmountRow(order, enabledField, amountField, nameKey, descKey)
@@ -391,9 +415,9 @@ local function AmountRow(order, enabledField, amountField, nameKey, descKey)
 			type = "input",
 			name = "",
 			desc = L[descKey],
-			dialogControl = ns.NUMBER_BOX_WIDGET_TYPE,
+			dialogControl = Kit.NUMBER_BOX_WIDGET,
 			width = AMOUNT_VALUE_WIDTH,
-			disabled = function(info)
+			hidden = function(info)
 				return not IsArmed(info)
 			end,
 			validate = function(_, value)
@@ -425,14 +449,13 @@ end
 ]]
 
 -- The value every class shares in this column, or nil when they differ.
-local function CommonScopeValue(config, scopeKey)
-	local counts = config and config[scopeKey]
-	if not counts then
+local function CommonScopeValue(itemKey, config, scopeKey)
+	if not config then
 		return nil
 	end
 	local shared
 	for _, class in ipairs(ns.CLASSES) do
-		local value = counts[class] or 0
+		local value = ns.GetItemCount(itemKey, config, scopeKey, class)
 		if shared == nil then
 			shared = value
 		elseif shared ~= value then
@@ -462,20 +485,20 @@ end
 
 --[[
 	One Everyone box. Shows what the column already agrees on, blank when the
-	classes differ, and on commit sets all nine of them.
+	classes differ, and on commit sets every class.
 ]]
 local function EveryoneCell(itemKey, scopeKey, maxCount)
 	return {
 		type = "input",
 		name = "",
 		desc = L["OPTIONS_ITEM_EVERYONE_DESC"],
-		dialogControl = ns.NUMBER_BOX_WIDGET_TYPE,
-		width = TABLE_SCOPE_WIDTH,
+		dialogControl = Kit.NUMBER_BOX_WIDGET,
+		width = TABLE_INPUT_WIDTH,
 		validate = function(_, value)
 			return ns.OptionsValidateCount(value, maxCount)
 		end,
 		get = function()
-			local shared = CommonScopeValue(ns.db.profile.Items[itemKey], scopeKey)
+			local shared = CommonScopeValue(itemKey, ns.db.profile.Items[itemKey], scopeKey)
 			return shared and tostring(shared) or ""
 		end,
 		set = function(_, value)
@@ -491,8 +514,8 @@ end
 	(1 for unique items, uncapped otherwise).
 
 	The grid reads as numbers with no units until something says what they are, so
-	it opens with its own header and a sentence naming both axes, matching the Item
-	Settings header further down the page.
+	it opens with its own header and a sentence naming both axes, matching the
+	headers further down the page.
 ]]
 local function BuildScopeTable(itemKey, maxCount)
 	local args = {
@@ -505,18 +528,20 @@ local function BuildScopeTable(itemKey, maxCount)
 	-- Column headings sit over a blank cell the width of the class column.
 	local heading = { Kit.Label(" ", nil, TABLE_CLASS_WIDTH) }
 	for _, column in ipairs(SCOPE_COLUMNS) do
-		heading[#heading + 1] = Kit.Label(GetColor("TITLE") .. L[column.LabelKey] .. "|r", nil, TABLE_SCOPE_WIDTH)
+		local label = Kit.Label(GetColor("TITLE") .. L[column.LabelKey] .. "|r", nil, column.Width)
+		label.fontSize = HEADING_FONT_SIZE
+		heading[#heading + 1] = label
 	end
 	args.headings = TableRow(5, heading)
 
 	--[[
 		Everyone sits directly under the headings, above the classes it writes to, and
 		its boxes line up with the grid's columns. No apply button of its own: each box
-		carries AceGUI's own one, which is the thing that commits it.
+		carries its own check mark, which is the thing that commits it.
 	]]
 	local everyone = { Kit.Label(GetColor("TITLE") .. L["OPTIONS_ITEM_EVERYONE"] .. "|r", nil, TABLE_CLASS_WIDTH) }
 	for _, column in ipairs(SCOPE_COLUMNS) do
-		everyone[#everyone + 1] = EveryoneCell(itemKey, column.Key, maxCount)
+		AddColumnCell(everyone, column, EveryoneCell(itemKey, column.Key, maxCount))
 	end
 	args.rowEveryone = TableRow(6, everyone)
 	-- Sets Everyone apart from the classes it writes to, rather than reading as the first of them.
@@ -525,19 +550,21 @@ local function BuildScopeTable(itemKey, maxCount)
 	for index, class in ipairs(GetSortedClasses()) do
 		local cells = { Kit.Label(ClassLabel(class), nil, TABLE_CLASS_WIDTH) }
 		for _, column in ipairs(SCOPE_COLUMNS) do
-			cells[#cells + 1] = CountCell(itemKey, column.Key, class, maxCount)
+			AddColumnCell(cells, column, CountCell(itemKey, column.Key, class, maxCount))
 		end
 		args["row" .. class] = TableRow(index + 7, cells)
 	end
 
 	--[[
-		The personal reserve decides what actually leaves your bags, so it belongs with
-		the counts above rather than under Item Settings, which is where the item is
-		described rather than dispensed.
+		The reserve and the per-player maximum both cap how many go out, so they sit
+		with the counts they trim rather than with the rules about when and to whom.
 	]]
 	args.spaceReserve = Spacer(19)
 	args.rowReserve =
 		AmountRow(20, "KeepAtLeastEnabled", "KeepAtLeast", "OPTIONS_ITEM_RESERVE", "OPTIONS_ITEM_RESERVE_DESC")
+	args.spacePlayerCap = Spacer(21)
+	args.rowPlayerCap =
+		AmountRow(22, "SessionCapEnabled", "SessionCap", "OPTIONS_ITEM_PLAYER_CAP", "OPTIONS_ITEM_PLAYER_CAP_DESC")
 
 	return args
 end
@@ -547,19 +574,23 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-	How the item is described and who dispenses it. Written straight onto the item's
-	own page rather than into a child node, so no item draws an expand toggle and the
-	sidebar stays a flat list.
+	The rest of the item's rules, under the question each answers: When to Dispense,
+	Who Gets It, then Tooltip & Macro. Written straight onto the item's own page
+	rather than into a child node, so no item draws an expand toggle and the sidebar
+	stays a flat list.
 
 	Orders start above the table's rows. The info path opens with the item's arg
 	key, so the shared GetItemConfig accessors work here too.
 ]]
+-- Three to a row inside the inline group.
+local CLASS_TOGGLE_WIDTH = 0.7
+
 local function AddItemSettings(args, itemKey, itemConfig)
 	-- Built-ins always dispense the best rank the partner can use, so the level toggle is for user items only.
 	local isBuiltIn = ns.COLLECTION_META[itemKey] ~= nil
 
 	args.spaceSettings0 = Spacer(30)
-	args.headerSettings = Header(L["OPTIONS_ITEM_SETTINGS"], 31)
+	args.headerSettings = Header(L["OPTIONS_ITEM_WHEN"], 31)
 	args.spaceSettings1 = Spacer(32)
 
 	--[[
@@ -596,6 +627,7 @@ local function AddItemSettings(args, itemKey, itemConfig)
 		classArgs[class] = {
 			type = "toggle",
 			name = ClassLabel(class),
+			width = CLASS_TOGGLE_WIDTH,
 			order = index,
 			get = GetPlayerClass,
 			set = SetPlayerClass,
@@ -611,9 +643,11 @@ local function AddItemSettings(args, itemKey, itemConfig)
 	args.spacePlayerClasses = Spacer(39)
 
 	--[[
-		The same kind of rule as Distribute read from the other end: that one is about
-		where the player is, this one about who is in front of them.
+		Distribute and the class picker are about the player; these are about who is in
+		front of them.
 	]]
+	args.headerWho = Header(L["OPTIONS_ITEM_WHO"], 39.1)
+	args.spaceWho = Spacer(39.2)
 	args.GuildiesOnly = {
 		type = "toggle",
 		width = "full",
@@ -626,16 +660,10 @@ local function AddItemSettings(args, itemKey, itemConfig)
 	--[[
 		Shown whether or not the toggle is on, so the player can read which guild
 		this would mean before committing to it, and so clicking the box does not
-		reflow every row beneath it -- the same reason the amount rows gray their
-		number boxes instead of hiding them.
+		reflow every row beneath it.
 	]]
 	args.descGuildiesOnly = { type = "description", name = GuildiesOnlyHelp, fontSize = "medium", order = 41 }
-	args.spaceGuildiesOnly = Spacer(42)
-
-	-- Another rule about who is in front of the player, and it ships off, so it sits here rather than with the amounts.
-	args.rowPlayerCap =
-		AmountRow(43, "SessionCapEnabled", "SessionCap", "OPTIONS_ITEM_PLAYER_CAP", "OPTIONS_ITEM_PLAYER_CAP_DESC")
-	args.spacePlayerCap = Spacer(44)
+	args.spaceGuildiesOnly = Spacer(42, isBuiltIn)
 
 	args.FactorLevel = {
 		type = "toggle",
@@ -648,7 +676,9 @@ local function AddItemSettings(args, itemKey, itemConfig)
 		set = SetFactorLevel,
 	}
 
-	args.spaceFactorLevel = Spacer(46, isBuiltIn)
+	args.spaceShown0 = Spacer(46)
+	args.headerShown = Header(L["OPTIONS_ITEM_SHOWN"], 46.1)
+	args.spaceShown1 = Spacer(46.2)
 
 	args.IncludeQuantity = {
 		type = "toggle",
@@ -726,6 +756,9 @@ local function BuildItemPanel(itemKey, itemConfig, order)
 	-- Unique items (healthstones) trade 0 or 1, so their boxes cap at 1.
 	local meta = ns.COLLECTION_META[itemKey]
 	local maxCount = (meta and meta.Unique) and 1 or nil
+
+	-- Writes the Battleground column for an item set up before it existed, once the item's stack size is known.
+	ns.FillBattlegroundCounts(itemKey, itemConfig)
 
 	local args = BuildScopeTable(itemKey, maxCount)
 	AddItemSettings(args, itemKey, itemConfig)
@@ -849,6 +882,7 @@ local function BuildAddItemPanel(order)
 						Solo = ZeroCounts(),
 						Group = ZeroCounts(),
 						Raid = ZeroCounts(),
+						Battleground = ZeroCounts(),
 					}
 					--[[
 						No print: the item's own page opening is the confirmation. Selected after
@@ -913,23 +947,6 @@ local function BuildItemList()
 	return list
 end
 
---[[
-	A blank row between items in the sidebar. AceGUI stacks tree lines at a fixed
-	height with no spacing property and clamps each line's text to one row, so an
-	entry of its own is the only way to put air between them. `disabled` grays the
-	line and turns its mouse off, so it can never be hovered, clicked or selected,
-	and with no args it draws no expand toggle.
-]]
-local function TreeSpacer(order)
-	return {
-		type = "group",
-		name = " ",
-		order = order,
-		disabled = true,
-		args = {},
-	}
-end
-
 local function DispenseOn()
 	return ns.db and ns.db.profile.Dispense
 end
@@ -956,18 +973,14 @@ function ns.BuildDispensedItemsOptions()
 		args.emptyNotice = Desc(GetColor("BODY") .. L["OPTIONS_ITEMS_EMPTY"] .. "|r", 3)
 	end
 
+	-- The sidebar stacks its lines tight, as every other add-on's tree does.
 	local order = 10
-	for index, entry in ipairs(list) do
-		if index > 1 then
-			args["spacer" .. index] = TreeSpacer(order)
-			order = order + 1
-		end
+	for _, entry in ipairs(list) do
 		args[entry.ArgKey] = BuildItemPanel(entry.DBKey, entry.Config, order)
 		order = order + 1
 	end
 
-	args.spacerAddItem = TreeSpacer(order)
-	args.addItem = BuildAddItemPanel(order + 1)
+	args.addItem = BuildAddItemPanel(order)
 
 	return {
 		type = "group",

@@ -64,6 +64,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "會在交易中送出"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "可送出"
+L["TOOLTIP_RESERVE"] = "保留數量"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -100,6 +103,14 @@ L["TRADE_STATUS_TOO_LOW"] = "%s 的等級太低，無法使用 %s。"
 L["TRADE_STATUS_CAPPED"] = "%s 已拿滿你給每位玩家的 %s 上限。"
 L["TRADE_STATUS_NONE_HELD"] = "你沒有可送出的 %s。"
 L["TRADE_STATUS_CLEARED"] = "已清空。"
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "%s 欄，%s 列。"
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] =
 	"%s 放入了一件物品，因此你的物品已被移出。點擊填充交易視窗可重新放入。"
@@ -252,17 +263,18 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] =
 
 L["OPTIONS_ITEM_AMOUNTS"] = "數量"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"按對方是陌生人、你的隊伍成員還是團隊成員，選擇每個職業各拿多少。按單個物品計算，而非按疊。填 0 表示他們永遠拿不到這個物品。"
+	"按對方是陌生人、你的隊伍成員、團隊成員還是在戰場中，選擇每個職業各拿多少。填 0 表示他們永遠拿不到這個物品。"
 L["OPTIONS_ITEM_EVERYONE"] = "所有人"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"按下 Enter 或點擊套用即可一次為所有職業設定這個數量，當下方各職業的數值不一致時會顯示為空白。"
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "套用"
+	"按下 Enter 或點擊勾號即可一次為所有職業設定這個數量，當下方各職業的數值不一致時會顯示為空白。"
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] = "這超出了你能給出的該物品數量。最多為 %d。"
 L["OPTIONS_ITEM_COUNT_INVALID"] = "請輸入物品數量。"
-L["OPTIONS_ITEM_SETTINGS"] = "物品設定"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "何時分發"
+L["OPTIONS_ITEM_WHO"] = "誰能拿到"
+L["OPTIONS_ITEM_SHOWN"] = "滑鼠提示與巨集"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "分發範圍"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -300,6 +312,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] = "是否從你的分發物品中移除此物�
 L["OPTIONS_SCOPE_SOLO"] = "陌生人"
 L["OPTIONS_SCOPE_GROUP"] = "隊伍"
 L["OPTIONS_SCOPE_RAID"] = "團隊"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "戰場"
 
 L["OPTIONS_ADD_ITEM"] = "新增物品"
 L["OPTIONS_ADD_DESC"] =
@@ -319,7 +333,7 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "啟用喊話巨集"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'維護一個名為 "- Dispenser" 的角色專屬巨集，使其與你目前的分發物品保持同步，並在你關閉此選項時刪除該巨集。'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
 	"沒有可喊話的內容。設定物品，補充背包，或在啟用保留數量中調低保留值。"
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.

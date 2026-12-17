@@ -104,6 +104,7 @@ ns.CLASS_COLORS = {
 	DRUID = "FF7C0A",
 	HUNTER = "AAD372",
 	MAGE = "3FC7EB",
+	MONK = "00FF98",
 	PALADIN = "F48CBA",
 	PRIEST = "FFFFFF",
 	ROGUE = "FFF468",
@@ -143,7 +144,11 @@ ns.LINKS = {
 -- Classes
 --------------------------------------------------------------------------------
 
--- Ordered class list. No Death Knight: no supported flavor has the class.
+--[[
+	Ordered class list, holding only the classes this flavor has. Death Knights
+	join from Wrath and Monks from Mists, so the amounts grid and the class picker
+	never show a class the client can't make.
+]]
 ns.CLASSES = {
 	"DRUID",
 	"HUNTER",
@@ -155,6 +160,18 @@ ns.CLASSES = {
 	"WARLOCK",
 	"WARRIOR",
 }
+
+-- The classes later expansions added, and the expansion each arrived in.
+local LATER_CLASSES = {
+	{ Class = "DEATHKNIGHT", Expansion = 3 },
+	{ Class = "MONK", Expansion = 5 },
+}
+
+for _, entry in ipairs(LATER_CLASSES) do
+	if ns.EXPANSION >= entry.Expansion then
+		table.insert(ns.CLASSES, entry.Class)
+	end
+end
 
 --------------------------------------------------------------------------------
 -- Built-in Collection Metadata

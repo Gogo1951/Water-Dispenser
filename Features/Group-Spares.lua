@@ -432,6 +432,39 @@ local function BuildRows(offer, isWarlock)
 	return rows
 end
 
+--[[
+	The block for one player, each row its left and right text, or nil when there
+	is nothing to show. The house tooltip header: the title gold on the left, the
+	Short Name gray on the right. Item names keep their quality color rather than
+	the silver other add-ons use for a plain label, because here the label is an
+	item. The tooltip and the Inventory Tooltips page's Example both draw from
+	this, so the two cannot drift apart.
+]]
+function ns.BuildOpenTradeTooltipRows(offer, isWarlock)
+	local rows = BuildRows(offer, isWarlock)
+	if not rows then
+		return nil
+	end
+
+	local lines = {
+		{ GetColor("TITLE") .. L["TOOLTIP_OPEN_TRADE"] .. "|r", GetColor("MUTED") .. L["ADDON_SHORT_NAME"] .. "|r" },
+	}
+	for _, row in ipairs(rows) do
+		-- Quantity switched off keeps the name column and drops the number.
+		lines[#lines + 1] = {
+			ROW_INDENT .. "|cff" .. QualityColor(row.Quality) .. row.Name .. "|r",
+			row.Amount and (GetColor("TEXT") .. row.Amount .. "|r") or "",
+		}
+	end
+	return lines
+end
+
+-- The block the player's own tooltip shows, or nil when there is nothing to show.
+function ns.BuildOwnOpenTradeRows()
+	local _, playerClass = UnitClass("player")
+	return ns.BuildOpenTradeTooltipRows(BuildOffer(), playerClass == "WARLOCK")
+end
+
 local function AddSpareBlock(tooltip, unit)
 	if not (ns.db and ns.db.profile.ShowInventoryTooltips) then
 		return
@@ -456,27 +489,14 @@ local function AddSpareBlock(tooltip, unit)
 	end
 
 	local _, unitClass = UnitClass(unit)
-	local rows = BuildRows(offer, unitClass == "WARLOCK")
-	if not rows then
+	local lines = ns.BuildOpenTradeTooltipRows(offer, unitClass == "WARLOCK")
+	if not lines then
 		return
 	end
 
-	--[[
-		The house tooltip header: the title gold on the left, the Short Name gray on
-		the right. Item names keep their quality color rather than the silver other
-		add-ons use for a plain label, because here the label is an item.
-	]]
 	tooltip:AddLine(" ")
-	tooltip:AddDoubleLine(
-		GetColor("TITLE") .. L["TOOLTIP_OPEN_TRADE"] .. "|r",
-		GetColor("MUTED") .. L["ADDON_SHORT_NAME"] .. "|r"
-	)
-	for _, row in ipairs(rows) do
-		-- Quantity switched off keeps the name column and drops the number.
-		tooltip:AddDoubleLine(
-			ROW_INDENT .. "|cff" .. QualityColor(row.Quality) .. row.Name .. "|r",
-			row.Amount and (GetColor("TEXT") .. row.Amount .. "|r") or ""
-		)
+	for _, line in ipairs(lines) do
+		tooltip:AddDoubleLine(line[1], line[2])
 	end
 	tooltip:Show()
 end

@@ -64,6 +64,9 @@ L["TOOLTIP_HEALTHSTONE_TALENT"] = "%s %d/%d"
 
 -- Heads the block on a carried bag item the player has set up to give away.
 L["TOOLTIP_WILL_DISPENSE"] = "Given Out in Trades"
+-- The rows under it: how many of the item can still go out, and how many the reserve keeps.
+L["TOOLTIP_TO_GIVE"] = "To Give"
+L["TOOLTIP_RESERVE"] = "Reserve"
 
 --------------------------------------------------------------------------------
 -- Trade Side Panel
@@ -99,6 +102,14 @@ L["TRADE_STATUS_TOO_LOW"] = "%s is too low level for %s."
 L["TRADE_STATUS_CAPPED"] = "%s has had all the %s you give one player."
 L["TRADE_STATUS_NONE_HELD"] = "You have no %s to give."
 L["TRADE_STATUS_CLEARED"] = "Cleared."
+--[[
+	The gray line under the status while the window holds items, pointing at the
+	cell of the item's amounts table the fill used. The first %s is the column's
+	heading (the same words as OPTIONS_SCOPE_SOLO, OPTIONS_SCOPE_GROUP,
+	OPTIONS_SCOPE_RAID or OPTIONS_SCOPE_BATTLEGROUND); the second is the trade
+	partner's class name, the row.
+]]
+L["TRADE_STATUS_AMOUNTS"] = "%s column, %s row."
 -- %s is the trade partner's name. "Fill Trade Window" must match BUTTON_FILL.
 L["TRADE_STATUS_PARTNER_ADDED"] = "%s added an item, so your items came back out. Fill Trade Window puts them back."
 --[[
@@ -251,17 +262,18 @@ L["OPTIONS_ITEM_STATUS_ALL_ZERO"] = "Nothing goes out yet. Every amount is 0. Ty
 
 L["OPTIONS_ITEM_AMOUNTS"] = "Amounts"
 L["OPTIONS_ITEM_AMOUNTS_DESC"] =
-	"Pick how many each class gets when you trade them, depending on whether they're a stranger, in your party, or in your raid. Counted in individual items, not stacks. Zero means they never get this item."
+	"Pick how many each class gets when you trade them, depending on whether they're a stranger, in your party, in your raid, or in a battleground. Zero means they never get this item."
 L["OPTIONS_ITEM_EVERYONE"] = "Everyone"
--- "Apply" must match OPTIONS_ITEM_APPLY.
+-- The check mark is the small save button that shows inside the box while you type.
 L["OPTIONS_ITEM_EVERYONE_DESC"] =
-	"Sets this amount for every class at once when you press Enter or click Apply, and shows blank when the classes below don't all agree."
--- The accept button inside every number box in this panel.
-L["OPTIONS_ITEM_APPLY"] = "Apply"
+	"Sets this amount for every class at once when you press Enter or click the check mark, and shows blank when the classes below don't all agree."
 -- %d is the highest amount this item accepts, which is 1 for anything unique.
 L["OPTIONS_ITEM_COUNT_TOO_HIGH"] = "That's more than you can give of this item. The most is %d."
 L["OPTIONS_ITEM_COUNT_INVALID"] = "Enter a number of items."
-L["OPTIONS_ITEM_SETTINGS"] = "Item Settings"
+-- The three section headers under an item's amounts.
+L["OPTIONS_ITEM_WHEN"] = "When to Dispense"
+L["OPTIONS_ITEM_WHO"] = "Who Gets It"
+L["OPTIONS_ITEM_SHOWN"] = "Tooltip & Macro"
 L["OPTIONS_ITEM_DISTRIBUTE"] = "Distribute"
 -- "In Instance" must match OPTIONS_ITEM_DISTRIBUTE_INSTANCE.
 L["OPTIONS_ITEM_DISTRIBUTE_DESC"] =
@@ -279,7 +291,7 @@ L["OPTIONS_ITEM_GUILDIES_ONLY_HELP"] = "Only gives this item to <%s> members."
 L["OPTIONS_ITEM_GUILDIES_ONLY_NO_GUILD"] = "You are not in a guild, so this gives the item to no one."
 L["OPTIONS_ITEM_FACTOR_LEVEL"] = "Factor in the Item's Required Level"
 L["OPTIONS_ITEM_FACTOR_LEVEL_DESC"] = "Skips this item when your trade partner is below the item's required level."
-L["OPTIONS_ITEM_RESERVE"] = "Enable Reserves"
+L["OPTIONS_ITEM_RESERVE"] = "Enable Reserve"
 L["OPTIONS_ITEM_RESERVE_DESC"] =
 	"Keeps at least this many in your bags. Only what's beyond that number is dispensed, shown on your player tooltip, or listed in the announcement macro."
 L["OPTIONS_ITEM_PLAYER_CAP"] = "Enable Maximum per Player"
@@ -298,6 +310,8 @@ L["OPTIONS_ITEM_REMOVE_CONFIRM"] = "Remove this item from your dispensed items?"
 L["OPTIONS_SCOPE_SOLO"] = "Strangers"
 L["OPTIONS_SCOPE_GROUP"] = "Party"
 L["OPTIONS_SCOPE_RAID"] = "Raid"
+-- A column heading about 100 points wide; one line, and it can't wrap.
+L["OPTIONS_SCOPE_BATTLEGROUND"] = "Battleground"
 
 L["OPTIONS_ADD_ITEM"] = "Add an Item"
 L["OPTIONS_ADD_DESC"] =
@@ -317,9 +331,9 @@ L["OPTIONS_ANNOUNCEMENTS_ENABLE"] = "Enable Announcement Macro"
 -- "- Dispenser" is the macro's literal name and is never translated.
 L["OPTIONS_ANNOUNCEMENTS_ENABLE_DESC"] =
 	'Keeps a character-specific macro named "- Dispenser" up to date with your current dispensed items, and deletes the macro when you turn this off.'
--- "Enable Reserves" must match OPTIONS_ITEM_RESERVE.
+-- "Enable Reserve" must match OPTIONS_ITEM_RESERVE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_EMPTY"] =
-	"Nothing to announce. Set up items, restock your bags, or lower a reserve under Enable Reserves."
+	"Nothing to announce. Set up items, restock your bags, or lower a reserve under Enable Reserve."
 -- "Enable Dispense" must match OPTIONS_DISPENSE_MASTER, "Water Dispenser" ADDON_TITLE, and "Dispense" TAB_DISPENSE.
 L["OPTIONS_ANNOUNCEMENTS_PREVIEW_DISPENSE_OFF"] =
 	"Nothing to announce while Enable Dispense is off. Turn it on under Water Dispenser > Dispense."

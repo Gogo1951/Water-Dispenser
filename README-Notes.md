@@ -55,4 +55,7 @@
 - **Answering whispers for water**, an automatic whisper back to anyone who asks for water, food or a healthstone while there is some to give. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Starting Maximum per Player counts over** before you log out or reload, either with a Start Over button beside Maximum per Player on each item's page or by letting each player's count run out an hour after their first trade. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
 - **Striping every second class in the amount table** on each Dispensed Items page. Answer: Take it out. Why: the maintainer saw it in game and turned it down.
+- **An Only Give 1 Stack in Battlegrounds switch** on each item, on by default, trimming a battleground trade to one stack. Answer: A Battleground column in the amounts table instead, starting at one stack. Why: the maintainer picked the column over the switch in the Dispensed Items design round.
 - **A list of players never to fill trades for**, names on the Dispense page whose trades open empty, with the trade panel saying why. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **Counting friends with Guildies Only**, an Include Friends switch under Guildies Only on each item's page. Answer: Keep as is. Why: the maintainer turned it down in the UX Review.
+- **A whisper to the trade partner after each trade**, or any other trade announcement sent by whisper. Answer: Keep as is. Why: GogoLoot handles trade announcements, not this add-on.
